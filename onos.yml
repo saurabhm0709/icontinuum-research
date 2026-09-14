@@ -214,7 +214,7 @@
 
     - name: Install Bazel
       shell: |
-        wget https://github.com/bazelbuild/bazelisk/releases/download/v1.4.0/bazelisk-linux-amd64
+        curl --tlsv1.2 --tls-max 1.2 --retry 8 --retry-delay 3 -L -o bazelisk-linux-amd64 https://github.com/bazelbuild/bazelisk/releases/download/v1.4.0/bazelisk-linux-amd64
         chmod +x bazelisk-linux-amd64
         sudo mv bazelisk-linux-amd64 "{{ user_home.stdout }}/onos/bazel"
 
