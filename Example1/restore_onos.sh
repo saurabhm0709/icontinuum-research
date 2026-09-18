@@ -38,11 +38,16 @@ log "Waiting 15s for ONOS to come up..."
 sleep 15
 
 # ---------------------------------------------------------------------------
-log "Step 2/6 — Killing any stale Mininet state before touching sFlow-RT"
+log "Step 2/6 — Killing any stale Mininet/sFlow-RT state"
 # ---------------------------------------------------------------------------
 mn -c >/dev/null 2>&1
-pkill -9 -f sflow-rt/start.sh 2>/dev/null
-sleep 1
+# Kill the actual sFlow-RT java process, not just the start.sh wrapper script
+# — pkill -f sflow-rt/start.sh alone leaves the spawned 'java -jar sflowrt.jar'
+# process running and holding UDP 6343, causing the next start to fail with
+# "Cannot open sFlow port 6343" (confirmed bug, Sept 18).
+pkill -9 -f 'sflow-rt/start.sh' 2>/dev/null
+pkill -9 -f 'lib/sflowrt.jar' 2>/dev/null
+sleep 2
 
 # ---------------------------------------------------------------------------
 log "Step 3/6 — Starting sFlow-RT (Java 17 + G1GC)"
@@ -54,6 +59,15 @@ fi
 SFLOW_DIR="$REAL_HOME/sflow-rt"
 [[ -d "$SFLOW_DIR" ]] || fail "sflow-rt dir not found at $SFLOW_DIR"
 
+# The sflow-rt tree can end up root-owned (e.g. after being touched by a
+# previous sudo-run instance of this script or manual testing), which
+# silently breaks every app's "store/" directory creation and crashes the
+# topology app that Mininet's example.py posts to on startup (confirmed
+# bug, Sept 18). Re-assert saurabh ownership every run, cheap and safe.
+chown -R "$REAL_USER:$REAL_USER" "$SFLOW_DIR"
+mkdir -p "$SFLOW_DIR/store"
+chown -R "$REAL_USER:$REAL_USER" "$SFLOW_DIR/store"
+
 sudo -u "$REAL_USER" bash -c "
   cd '$SFLOW_DIR' &&
   export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 &&
@@ -63,24 +77,35 @@ sudo -u "$REAL_USER" bash -c "
   disown
 "
 log "Waiting for sFlow-RT to accept connections on :8008..."
-for i in $(seq 1 20); do
+# Cold-boot starts can take ~20s just for the version-check phase before the
+# HTTP port opens (confirmed Sept 18) — give this more headroom than a warm
+# restart needs.
+for i in $(seq 1 45); do
   if curl -sf http://localhost:8008/version >/dev/null 2>&1; then
     log "sFlow-RT is up ($(curl -s http://localhost:8008/version))"
     break
   fi
   sleep 1
-  [[ $i -eq 20 ]] && fail "sFlow-RT did not come up after 20s — check /tmp/sflow-rt.log"
+  [[ $i -eq 45 ]] && fail "sFlow-RT did not come up after 45s — check /tmp/sflow-rt.log"
 done
+if grep -q "topology.js stopped" /tmp/sflow-rt.log 2>/dev/null; then
+  fail "sFlow-RT's topology app crashed on startup — check /tmp/sflow-rt.log for 'cannot access store directory'"
+fi
 
 # ---------------------------------------------------------------------------
-log "Step 4/6 — Launching Mininet topology (foreground, backgrounded via setsid)"
+log "Step 4/6 — Launching Mininet topology (detached tmux session)"
 # ---------------------------------------------------------------------------
+# Mininet's CLI must stay alive for the topology to exist. Launching it with
+# stdin redirected to /dev/null makes it hit EOF instantly and self-destruct
+# within ~1s (confirmed bug, Sept 18). A detached tmux session gives it a
+# real pty that never EOFs. This whole script already runs as root (checked
+# above), so the session is created under root's tmux socket consistently —
+# always inspect it with 'sudo tmux ...', not a plain 'tmux ...' as $REAL_USER.
 MN_LOG="/tmp/mininet.log"
 MN_SESSION="mininet_topo"
 tmux kill-session -t "$MN_SESSION" 2>/dev/null || true
 tmux new-session -d -s "$MN_SESSION" -c "$REAL_HOME" \
   "mn --custom example.py,sflow-rt/extras/sflow.py --topo mytopo --mac --switch=ovs,protocols=OpenFlow13 --controller=remote,ip=$ONOS_IP 2>&1 | tee '$MN_LOG'"
-
 log "Waiting for switches s1/s2 to register with OVS..."
 for i in $(seq 1 30); do
   if ovs-vsctl list-br 2>/dev/null | grep -q '^s1$' && ovs-vsctl list-br 2>/dev/null | grep -q '^s2$'; then
@@ -90,7 +115,7 @@ for i in $(seq 1 30); do
   sleep 1
   [[ $i -eq 30 ]] && fail "s1/s2 did not appear after 30s — check $MN_LOG"
 done
-sleep 3
+sleep 3  # let OVS finish registering with the ONOS controller
 
 # ---------------------------------------------------------------------------
 log "Step 5/6 — Re-adding GRE tunnels + sFlow bridge config"
@@ -116,13 +141,24 @@ cat <<EOF
 $LOG_PREFIX onos VM restoration complete.
 
 Next, on WORKER1 ($WORKER1_IP):
-  ip link show br1          # confirm state UP (bring up if DOWN: sudo ip link set br1 up)
+  ip addr show tap0         # if state DOWN / no inet addr (seen on cold boot):
+                             #   sudo ip link set tap0 up
+                             #   sudo ip addr add 10.0.0.101/8 dev tap0
+  sudo ip link set dev tap0 mtu 1400   # REQUIRED — GRE overhead silently drops
+                             #   full-size 1500B packets otherwise; small ICMP
+                             #   pings look fine even when this is broken, but
+                             #   k3s API traffic (larger HTTP2 packets) fails
+                             #   with "connection lost" and the node sticks in
+                             #   NotReady / k3s-agent hangs "activating" forever.
   sudo ip route add 10.0.0.0/8 dev tap0   # harmless if "File exists"
   nohup ping -i 1 10.0.0.100 > /dev/null 2>&1 &
   disown
 
 Next, on MASTER ($MASTER_IP):
-  ip link show br1          # confirm state UP (bring up if DOWN: sudo ip link set br1 up)
+  ip addr show tap0         # if state DOWN / no inet addr (seen on cold boot):
+                             #   sudo ip link set tap0 up
+                             #   sudo ip addr add 10.0.0.100/8 dev tap0
+  sudo ip link set dev tap0 mtu 1400   # REQUIRED — see note above
   sudo ip route add 10.0.0.0/8 dev tap0   # harmless if "File exists"
   nohup ping -i 1 10.0.0.101 > /dev/null 2>&1 &
   disown
