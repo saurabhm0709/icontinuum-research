@@ -235,19 +235,16 @@
     - name: Download Apache Karaf
       shell: |
         cd "{{ user_home.stdout }}/Downloads"
-        wget http://archive.apache.org/dist/karaf/3.0.5/apache-karaf-3.0.5.tar.gz
+        curl --tlsv1.2 --tls-max 1.2 --retry 8 --retry-delay 3 -L -o apache-karaf-3.0.5.tar.gz https://archive.apache.org/dist/karaf/3.0.5/apache-karaf-3.0.5.tar.gz
         tar -zxvf apache-karaf-3.0.5.tar.gz -C "{{ user_home.stdout }}/Applications/"
-
 
 
 
     - name: Download Apache Maven
       shell: |
         cd "{{ user_home.stdout }}/Downloads"
-        wget http://archive.apache.org/dist/maven/maven-3/3.3.9/binaries/apache-maven-3.3.9-bin.tar.gz
+        curl --tlsv1.2 --tls-max 1.2 --retry 8 --retry-delay 3 -L -o apache-maven-3.3.9-bin.tar.gz https://archive.apache.org/dist/maven/maven-3/3.3.9/binaries/apache-maven-3.3.9-bin.tar.gz
         tar -zxvf apache-maven-3.3.9-bin.tar.gz -C "{{ user_home.stdout }}/Applications/"
-
-
 
 
 
@@ -257,7 +254,6 @@
          bazel version
          bazel build onos
          cd "{{ user_home.stdout }}"
-
 
 
 

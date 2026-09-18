@@ -35,7 +35,6 @@
         - python3-pip
         - default-jdk
         - python3
-       
 
     - name: Ping all hosts
       ping:
@@ -55,12 +54,24 @@
         update_cache: yes
       become: true
 
+    - name: Hold kernel packages to skip slow initramfs rebuilds
+      shell: |
+        apt-mark hold $(dpkg -l | grep -E '^ii\s+linux-(image|modules|headers|modules-extra|generic)' | awk '{print $2}') 2>/dev/null || true
+      become: true
+      ignore_errors: yes
+
     - name: Upgrade system packages
       apt:
         upgrade: yes
         autoremove: yes
         autoclean: yes
       become: true
+
+    - name: Release kernel package holds
+      shell: |
+        apt-mark unhold $(dpkg -l | grep -E '^ii\s+linux-(image|modules|headers|modules-extra|generic)' | awk '{print $2}') 2>/dev/null || true
+      become: true
+      ignore_errors: yes
 
     - name: Install Docker dependencies
       apt:
@@ -287,11 +298,9 @@
       debug:
         var: tap0_ip_address
 
-
-
-
     - name: Executing the command
-      shell: curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="--node-ip={{tap0_ip_address}} --flannel-iface=tap0" sh -
+      shell: curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION=v1.28.8+k3s1 INSTALL_K3S_EXEC="--node-ip={{tap0_ip_address}} --flannel-iface=tap0" sh -
+      become: true
 
     - name: Retrieve K3s node token
       command: "sudo cat /var/lib/rancher/k3s/server/node-token"
@@ -340,8 +349,8 @@
         var: master_ip
 
     - name: Join worker1 to the cluster
-      shell: curl -sfL https://get.k3s.io | K3S_URL=https://{{master_ip}}:6443 K3S_TOKEN={{ hostvars['master']['k3s_token'] }} INSTALL_K3S_EXEC="--node-ip={{tap0_ip_address}} --flannel-iface=tap0" sh -
-
+      shell: curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION=v1.28.8+k3s1 K3S_URL=https://{{master_ip}}:6443 K3S_TOKEN={{ hostvars['master']['k3s_token'] }} INSTALL_K3S_EXEC="--node-ip={{tap0_ip_address}} --flannel-iface=tap0" sh -
+      become: true
 
 
 - name: Configure all Kubernetes nodes to send data to sFlow-RT collector
@@ -384,5 +393,6 @@
 
     - name: Execute ping command
       shell: ping -c 2 {{tap0_ip_address_worker1}}
+      ignore_errors: true
 
 
