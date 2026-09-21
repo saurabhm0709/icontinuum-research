@@ -15,3 +15,6 @@ bazelisk-linux-amd64
 # OS/editor junk
 .DS_Store
 *.swp
+exp/__pycache__/
+exp/image_report.txt
+exp/smoke_metrics.csv
