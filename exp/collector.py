@@ -210,7 +210,13 @@ def measure_skew(cfg):
         before = time.time()
         result = prom_query(cfg.PROM_URL, "time()", cfg.QUERY_TIMEOUT_S)
         after = time.time()
-        prom_time = float(result[0]["value"][1])
+        # time() is a SCALAR query: Prometheus returns [timestamp, "value"],
+        # not a list of series. Reading it as a vector silently failed on
+        # every run until Sept 21, so skew was never actually measured.
+        if result and isinstance(result[0], dict):
+            prom_time = float(result[0]["value"][1])      # vector form
+        else:
+            prom_time = float(result[1])                  # scalar form
         return prom_time - (before + after) / 2
     except Exception:
         return None

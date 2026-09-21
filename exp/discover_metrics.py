@@ -50,8 +50,10 @@ def check_clock_skew(prom):
     data = q(prom, "/api/v1/query", {"query": "time()"})
     local_after = time.time()
     try:
-        prom_time = float(data["result"][0]["value"][1])
-    except (KeyError, IndexError, ValueError):
+        res = data["result"]
+        # time() is a scalar: [timestamp, "value"], not a list of series.
+        prom_time = float(res[0]["value"][1]) if res and isinstance(res[0], dict) else float(res[1])
+    except (KeyError, IndexError, ValueError, TypeError):
         print("Could not read Prometheus server time.")
         return None
     local_mid = (local_before + local_after) / 2
