@@ -20,7 +20,7 @@ space, and you can drop one later.
 # Basics
 # --------------------------------------------------------------------------
 
-PROM_URL = "http://192.168.56.10:9090"   # <-- onos VM IP. CHECK THIS.
+PROM_URL = "http://192.168.56.106:9090"   # <-- onos VM IP. CHECK THIS.
 INTERVAL_S = 5                            # 5s, not 15s. At 15s a 30s lead time
                                           # is two data points and ARIMA has
                                           # nothing to work with. Remember to
@@ -80,9 +80,9 @@ PROM_QUERIES = [
 # --------------------------------------------------------------------------
 
 LABEL_ALIASES = {
-    "192.168.56.253": "master",
-    "192.168.56.234": "worker1",
-    "192.168.56.254": "onos",
+    "192.168.56.107": "master",
+    "192.168.56.108": "worker1",
+    "192.168.56.106": "onos",
     # tap0 addresses, in case some metrics key on those instead
     "10.0.0.100": "master",
     "10.0.0.101": "worker1",
