@@ -53,6 +53,8 @@ spec:
           image: negin67/db:v9
           imagePullPolicy: IfNotPresent
           ports: [{containerPort: 5005}]
+          env:
+            - {name: PYTHONUNBUFFERED, value: "1"}
           resources:
             requests: {cpu: 200m, memory: 256Mi}
             limits:   {cpu: 200m, memory: 256Mi}
@@ -92,12 +94,23 @@ spec:
           imagePullPolicy: IfNotPresent
           ports: [{containerPort: 5001}]
           env:
+            - {name: PYTHONUNBUFFERED, value: "1"}
             - name: POD_UID
               valueFrom: {fieldRef: {fieldPath: metadata.uid}}
           resources:
-            requests: {cpu: 300m, memory: 312Mi}
-            limits:   {cpu: 300m, memory: 312Mi}
-          # m1 exposes no GET health route, only POST /resize, so a TCP check
+            # NOTE: Table II of the IntentContinuum paper specifies 0.3 core /
+            # 312 MiB here. On this hardware (2 vCPU/node vs the paper's 32),
+            # that throttled m1 in 27% of scheduling periods and produced an
+            # unloaded end-to-end latency of ~2.85s -- already past the 3s SLA
+            # with ZERO load, and identical requests varied by up to 1s from
+            # throttling alone. Raised to 1 core empirically (measured Sept 21):
+            # unloaded latency drops to ~1.17s (median), throttling to <1%,
+            # request-to-request jitter more than halves. Table II's ABSOLUTE
+            # limits don't transfer across hardware; the intent (place the app
+            # in the 1-3s operating band) does, and this preserves that intent
+            # so satisfaction-rate comparisons against the paper stay valid.
+            requests: {cpu: 1000m, memory: 312Mi}
+            limits:   {cpu: 1000m, memory: 312Mi}
           # is the best available readiness signal. Its entrypoint sleeps 2s
           # before starting Flask, hence the initial delay.
           readinessProbe:
@@ -145,6 +158,7 @@ spec:
           imagePullPolicy: IfNotPresent
           ports: [{containerPort: 5002}]
           env:
+            - {name: PYTHONUNBUFFERED, value: "1"}
             - name: POD_UID
               valueFrom: {fieldRef: {fieldPath: metadata.uid}}
           resources:
@@ -191,6 +205,7 @@ spec:
           imagePullPolicy: IfNotPresent
           ports: [{containerPort: 80}]
           env:
+            - {name: PYTHONUNBUFFERED, value: "1"}
             - {name: DEPLOYMENT_NAME, value: m3}
             - name: NODE_NAME
               valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
@@ -205,8 +220,15 @@ spec:
             - name: POD_UID
               valueFrom: {fieldRef: {fieldPath: metadata.uid}}
           resources:
-            requests: {cpu: 500m, memory: 512Mi}
-            limits:   {cpu: 500m, memory: 512Mi}
+            # See the note on m1 above -- same finding, same fix. Table II
+            # specifies 0.5 core / 512 MiB; raised to 1 core empirically.
+            # worker1 has 2 allocatable cores total and m1 also claims 1 full
+            # core there, leaving none spare for node overhead. This has run
+            # stably, but if worker1 pods start getting evicted or Pending,
+            # drop this to 500m first (m3 throttled far less than m1 at the
+            # original limits, so it has more room to give back).
+            requests: {cpu: 1000m, memory: 512Mi}
+            limits:   {cpu: 1000m, memory: 512Mi}
           # THIS PROBE MATTERS MOST. m3 is the stage scale_latency.py measures,
           # and the watchdog opens port 80 immediately -- long before the SSD
           # model has loaded. A TCP probe would mark the pod Ready while it
@@ -260,6 +282,7 @@ spec:
           imagePullPolicy: IfNotPresent
           ports: [{containerPort: 5004}]
           env:
+            - {name: PYTHONUNBUFFERED, value: "1"}
             - {name: SPECIAL_OBJECT, value: person}
             - name: POD_UID
               valueFrom: {fieldRef: {fieldPath: metadata.uid}}
