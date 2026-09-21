@@ -80,14 +80,15 @@ log "Waiting for sFlow-RT to accept connections on :8008..."
 # Cold-boot starts can take ~20s just for the version-check phase before the
 # HTTP port opens (confirmed Sept 18) — give this more headroom than a warm
 # restart needs.
-for i in $(seq 1 45); do
+for i in $(seq 1 90); do
   if curl -sf http://localhost:8008/version >/dev/null 2>&1; then
     log "sFlow-RT is up ($(curl -s http://localhost:8008/version))"
     break
   fi
   sleep 1
-  [[ $i -eq 45 ]] && fail "sFlow-RT did not come up after 45s — check /tmp/sflow-rt.log"
+  [[ $i -eq 90 ]] && fail "sFlow-RT did not come up after 90s — check /tmp/sflow-rt.log"
 done
+
 if grep -q "topology.js stopped" /tmp/sflow-rt.log 2>/dev/null; then
   fail "sFlow-RT's topology app crashed on startup — check /tmp/sflow-rt.log for 'cannot access store directory'"
 fi
