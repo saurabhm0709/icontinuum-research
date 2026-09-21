@@ -79,9 +79,17 @@ def scale(deployment, ns, replicas):
     kubectl(["scale", "deploy", deployment, "-n", ns, f"--replicas={replicas}"])
 
 
-def wait_for(fn, target, timeout, poll=0.25):
-    """Poll fn() until it returns >= target. Returns elapsed seconds or None."""
-    start = time.monotonic()
+def wait_for(fn, target, timeout, poll=0.25, start=None):
+    """Poll fn() until it returns >= target.
+
+    Returns seconds elapsed since `start` (defaults to now), or None on timeout.
+    Passing the scale command's own start time matters: without it, a second
+    wait measured after a first one would only report the EXTRA time beyond the
+    first, not the time from the scale command -- which made endpoints look
+    ready 25x sooner than they really were.
+    """
+    if start is None:
+        start = time.monotonic()
     while time.monotonic() - start < timeout:
         try:
             if fn() >= target:
@@ -134,10 +142,11 @@ def main():
         print(f"[{label}] scaling up to {args.target}...")
         t0 = time.monotonic()
         scale(args.deployment, args.namespace, args.target)
+        # Both measured from t0, the moment the scale command was issued.
         ready_s = wait_for(lambda: ready_replicas(args.deployment, args.namespace),
-                           args.target, args.timeout)
+                           args.target, args.timeout, start=t0)
         endpoints_s = wait_for(lambda: endpoint_count(args.service, args.namespace),
-                               args.target, args.timeout)
+                               args.target, args.timeout, start=t0)
         wall = time.monotonic() - t0
 
         if ready_s is None or endpoints_s is None:
