@@ -228,6 +228,10 @@ def main():
     req = req.sort_values("ts_end").reset_index(drop=True)
     req["rt_s"] = req["response_time_ms"] / 1000.0
     total_requests = len(req)
+    # Keep the unfiltered frame for health checks. The failure-rate check
+    # exists precisely to catch the app's fake-200 error responses, so it
+    # must run BEFORE failures are dropped -- otherwise it always reads 0%.
+    req_all = req.copy()
 
     if not args.include_failed:
         req = req[req["success"] == 1].reset_index(drop=True)
@@ -255,6 +259,12 @@ def main():
     print(f"  requests total    : {total_requests}")
     print(f"  requests analysed : {len(req)}  "
           f"({'incl' if args.include_failed else 'excl'} failures)")
+    failed_n = total_requests - int(req_all["success"].sum())
+    print(f"  requests failed   : {failed_n} ({failed_n/max(total_requests,1)*100:.1f}%)")
+    if failed_n and "exception" in req_all.columns:
+        top = req_all.loc[req_all["success"] == 0, "exception"].fillna("").str[:60].value_counts().head(3)
+        for reason, count in top.items():
+            print(f"      {count:>6} x {reason}")
     print(f"  throughput        : {len(req)/max(duration,1):.2f} req/s")
     print(f"  RT mean / p50 / p95 / max : "
           f"{req['rt_s'].mean():.3f} / {req['rt_s'].median():.3f} / "
@@ -305,7 +315,7 @@ def main():
         metrics["ts"] = pd.to_numeric(metrics["ts"], errors="coerce")
         metrics = metrics.dropna(subset=["ts"])
 
-    health_checks(req, metrics, run_dir)
+    health_checks(req_all, metrics, run_dir)
 
     if args.calibrate:
         calibration_report(req)

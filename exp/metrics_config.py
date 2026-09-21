@@ -101,7 +101,7 @@ KUBECTL_NAMESPACE = "default"
 
 # Only pods whose name starts with one of these prefixes are logged.
 # Empty list = log every pod in the namespace.
-POD_PREFIXES = ["p1", "p2", "p3", "p4"]
+POD_PREFIXES = ["m1", "m2", "m3", "m4", "db"]
 
 # Deployments to track replica counts for. Empty list = all in namespace.
 DEPLOYMENTS = []

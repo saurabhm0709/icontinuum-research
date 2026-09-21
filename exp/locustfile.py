@@ -19,13 +19,18 @@ Two jobs:
 
 Config is entirely by environment variable, so run.sh can drive it.
 
-    SCENARIO      steady | slow_ramp | fast_ramp | burst | oscillate |
-                  composite | calibrate        (default: calibrate)
+    SCENARIO      smoke | calibrate | steady | slow_ramp | fast_ramp |
+                  burst | oscillate | composite      (default: calibrate)
     BREACH_USERS  calibrated user count where EMA_RT crosses 3s (default 20).
                   All scenarios except `calibrate` are defined relative to it.
     IMAGE_PATH    path to the ~500KB JPEG to POST (required)
-    ENTRY_PATH    URL path on the entry microservice (default "/")
-    FIELD_NAME    multipart field name (default "file")
+    ENTRY_PATH    URL path on the entry microservice (default "/resize")
+    FIELD_NAME    multipart field name (default "image")
+    WEBHOOKS      comma-separated downstream chain, sent as X-Webhooks
+                  (default m2-svc -> m3-svc -> m4-svc)
+    DB_URL        central timing DB, sent as X-Central-DB-URL
+    LOGS_URL      central log endpoint, sent as X-Logs-URL
+    SPECIAL_OBJECT  object class m4 alerts on (default "person")
     REQ_TIMEOUT   per-request timeout in seconds (default 60)
     WAIT_S        think time between a user's requests (default 0 = closed loop)
     REQUESTS_CSV  output path (default requests.csv)
@@ -43,6 +48,7 @@ import os
 import sys
 import threading
 import time
+import uuid
 
 from locust import HttpUser, LoadTestShape, constant, events, task
 
@@ -53,11 +59,23 @@ from locust import HttpUser, LoadTestShape, constant, events, task
 SCENARIO = os.getenv("SCENARIO", "calibrate").strip()
 BREACH_USERS = float(os.getenv("BREACH_USERS", "20"))
 IMAGE_PATH = os.getenv("IMAGE_PATH", "").strip()
-ENTRY_PATH = os.getenv("ENTRY_PATH", "/")
-FIELD_NAME = os.getenv("FIELD_NAME", "file")
+ENTRY_PATH = os.getenv("ENTRY_PATH", "/resize")
+FIELD_NAME = os.getenv("FIELD_NAME", "image")
 REQ_TIMEOUT = float(os.getenv("REQ_TIMEOUT", "60"))
 WAIT_S = float(os.getenv("WAIT_S", "0"))
 REQUESTS_CSV = os.getenv("REQUESTS_CSV", "requests.csv")
+
+# The chain is routed BY THE REQUEST: each stage reads X-Webhooks, forwards to
+# the first URL and passes the rest along. These names must match the
+# Services in app-deployment.yaml. They are resolved by cluster DNS from
+# INSIDE the pods, so they are service names, not node IPs.
+WEBHOOKS = os.getenv(
+    "WEBHOOKS",
+    "http://m2-svc:5002/bw,http://m3-svc:80/,http://m4-svc:5004/notify",
+)
+DB_URL = os.getenv("DB_URL", "http://db-svc:5005/track_time")
+LOGS_URL = os.getenv("LOGS_URL", "http://db-svc:5005/log")
+SPECIAL_OBJECT = os.getenv("SPECIAL_OBJECT", "person")
 
 if not IMAGE_PATH or not os.path.isfile(IMAGE_PATH):
     sys.exit(
@@ -161,6 +179,12 @@ def _build(scenario):
             (240, _u(1.4), _u(1.4), 2),
         ]
 
+    if scenario == "smoke":
+        # 60 seconds at 2 users. Proves the whole pipeline -- app, headers,
+        # logging, collector, analysis -- works before committing 21 minutes
+        # to calibration. Always run this first after any change.
+        return [(60, 2, 2, 2)]
+
     if scenario == "calibrate":
         # ABSOLUTE user counts, not relative -- this is the run that
         # discovers BREACH_USERS in the first place.
@@ -206,6 +230,8 @@ _rows_written = 0
 FIELDS = [
     "ts_end",          # epoch seconds, request completion (EMA is in this order)
     "ts_start",        # epoch seconds, request start (if Locust provides it)
+    "request_id",      # matches the X-Request-ID the db service logs, so
+                       # client and server timings can be joined later
     "name",
     "request_type",
     "response_time_ms",
@@ -232,6 +258,8 @@ def _on_start(environment, **kwargs):
     print(f"  PEAK USERS    : {peak}")
     print(f"  IMAGE         : {IMAGE_NAME} ({IMAGE_KB:.1f} KB)")
     print(f"  ENTRY PATH    : {ENTRY_PATH}  field={FIELD_NAME}")
+    print(f"  X-Webhooks    : {WEBHOOKS}")
+    print(f"  DB / LOGS     : {DB_URL} | {LOGS_URL}")
     print(f"  PER-REQ LOG   : {REQUESTS_CSV}")
     print("  SEGMENTS      : " + ", ".join(
         f"{d}s {a}->{b}u" for d, a, b, _ in SEGMENTS))
@@ -241,12 +269,13 @@ def _on_start(environment, **kwargs):
 @events.request.add_listener
 def _on_request(request_type=None, name=None, response_time=None,
                 response_length=None, exception=None, start_time=None,
-                **kwargs):
+                context=None, **kwargs):
     global _rows_written
     ts_end = time.time()
     row = {
         "ts_end": f"{ts_end:.4f}",
         "ts_start": f"{start_time:.4f}" if isinstance(start_time, (int, float)) else "",
+        "request_id": (context or {}).get("request_id", "") if isinstance(context, dict) else "",
         "name": name or "",
         "request_type": request_type or "",
         "response_time_ms": f"{response_time:.2f}" if response_time is not None else "",
@@ -281,9 +310,54 @@ class ImageUser(HttpUser):
 
     @task
     def process_image(self):
+        request_id = uuid.uuid4().hex
+        headers = {
+            "X-Request-ID": request_id,
+            "X-Webhooks": WEBHOOKS,
+            "X-Central-DB-URL": DB_URL,
+            "X-Logs-URL": LOGS_URL,
+            "X-Special-Object": SPECIAL_OBJECT,
+        }
         files = {FIELD_NAME: (IMAGE_NAME, IMAGE_BYTES, "image/jpeg")}
-        # An explicit timeout matters: under breach conditions an untimed
-        # request can hang for minutes and stall the user, which quietly
-        # reduces real concurrency and corrupts the load level.
-        self.client.post(ENTRY_PATH, files=files, name="process",
-                         timeout=REQ_TIMEOUT)
+
+        # catch_response is essential here, not a nicety. The microservices'
+        # exception handlers return jsonify({'error': ...}) WITHOUT a status
+        # code, so Flask sends HTTP 200. A failure anywhere in the chain comes
+        # back as a fast, successful-looking response. Without inspecting the
+        # body, overload would show up as your BEST response times and breaches
+        # would appear to vanish exactly when they happen.
+        #
+        # The explicit timeout matters too: under breach an untimed request can
+        # hang for minutes and stall its user, quietly cutting real concurrency.
+        with self.client.post(
+            ENTRY_PATH,
+            files=files,
+            headers=headers,
+            name="process",
+            timeout=REQ_TIMEOUT,
+            catch_response=True,
+            context={"request_id": request_id},
+        ) as resp:
+            if resp.status_code == 0:
+                # Connection-level failure: refused, reset, DNS, timeout.
+                # Report the real cause rather than a meaningless "HTTP 0".
+                resp.failure(f"connection error: {str(resp.error)[:120]}")
+                # Back off briefly. A dead endpoint fails in ~1ms, so a
+                # closed-loop user would otherwise spin at ~1000 req/s, peg the
+                # load generator's CPU (distorting metrics collected on the
+                # same VM) and fill requests.csv with junk. These rows are not
+                # measurements of the service, so slowing them costs nothing.
+                time.sleep(0.5)
+                return
+            if resp.status_code != 200:
+                resp.failure(f"HTTP {resp.status_code}")
+                return
+            try:
+                body = resp.json()
+            except Exception:
+                resp.failure("non-JSON response body")
+                return
+            if isinstance(body, dict) and "error" in body:
+                resp.failure(f"app error: {str(body.get('error'))[:120]}")
+                return
+            resp.success()

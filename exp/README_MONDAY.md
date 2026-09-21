@@ -128,8 +128,7 @@ kubectl get pods -o jsonpath='{.items[*].spec.containers[*].image}'
 Then:
 
 ```bash
-kubectl get svc                      # find the Service fronting p3
-python3 scale_latency.py --deployment p3 --service p3 --from 1 --to 3 --trials 10
+python3 scale_latency.py --deployment m3 --service m3-svc --from 1 --to 3 --trials 10
 ```
 
 **Record the median `endpoints_s`. That is `F`.**
@@ -145,26 +144,54 @@ a sentence in the paper.
 
 ---
 
-## Step 4 — Load calibration · 35 min
+## Step 4 — Deploy the app, smoke-test, calibrate · 45 min
 
-First confirm the request shape. **Do not skip this** — a wrong field name
-gives you 20 minutes of 400 responses that look like fast, healthy requests.
+**Deploy the real chain** (the Ansible run only deployed a placeholder nginx):
 
 ```bash
-kubectl get svc                     # entry service for p1, note the NodePort
-curl -v -X POST -F "file=@$HOME/iContinuum-exp/test_image.jpg" \
-     http://10.0.0.101:<PORT>/
+sudo kubectl delete deployment nginx-deployment; sudo kubectl delete svc nginx-service
+sudo kubectl apply -f app-deployment.yaml
+sudo kubectl get pods -o wide -w      # wait for all 5 to show 1/1 Running
 ```
 
-Adjust `ENTRY_PATH` / `FIELD_NAME` in `run.sh` until you get a 2xx with a
-sensible body. If you still have a working locustfile from the earlier
-iContinuum runs, copy the path and field name from it.
+m3 is 470 MB and loads an SSD model, so it's the slowest to become Ready.
+If m3 sits at `0/1` for more than ~3 minutes, see the note on its readiness
+probe inside `app-deployment.yaml`.
+
+**One request by hand** — the chain is routed by headers, so a bare POST fails:
+
+```bash
+curl -s -X POST \
+  -H "X-Request-ID: manual-1" \
+  -H "X-Webhooks: http://m2-svc:5002/bw,http://m3-svc:80/,http://m4-svc:5004/notify" \
+  -H "X-Central-DB-URL: http://db-svc:5005/track_time" \
+  -H "X-Logs-URL: http://db-svc:5005/log" \
+  -H "X-Special-Object: person" \
+  -F "image=@$HOME/iContinuum-exp/test_image.jpg" \
+  http://10.0.0.101:30001/resize
+```
+
+A JSON body **without** an `"error"` key means success. If you see `"error"`,
+follow it down the chain: `sudo kubectl logs deploy/m1`, then m2, m3.
+
+> The app's error handlers return HTTP **200** with an `{"error": ...}` body.
+> The harness checks the body for this, so errors are counted as failures —
+> but when reading anything by eye, a 200 on its own proves nothing.
+
+**Smoke run** — one minute, proves the whole pipeline before spending 21:
+
+```bash
+./run.sh smoke 0 http://10.0.0.101:30001
+python3 analyze.py --run ~/iContinuum-exp/runs/smoke_<stamp>
+```
+
+Want: failure rate ~0%, metrics coverage >95%, no all-blank columns.
 
 Then the staircase (5→40 users, 3 min each, ~21 min):
 
 ```bash
 chmod +x run.sh
-./run.sh calibrate 0 http://10.0.0.101:<PORT>
+./run.sh calibrate 0 http://10.0.0.101:30001
 python3 analyze.py --run ~/iContinuum-exp/runs/calibrate_<stamp> --calibrate
 ```
 
@@ -199,7 +226,7 @@ re-run the staircase. Do not proceed without a breach point.
 ## Step 5 — First real trace · 25 min *(only if ≥30 min left)*
 
 ```bash
-./run.sh fast_ramp <BREACH_USERS> http://10.0.0.101:<PORT>
+./run.sh fast_ramp <BREACH_USERS> http://10.0.0.101:30001
 python3 analyze.py --run ~/iContinuum-exp/runs/fast_ramp_<stamp> --plot
 ```
 

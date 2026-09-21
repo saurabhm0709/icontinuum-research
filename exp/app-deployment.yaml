@@ -1,0 +1,281 @@
+# app-deployment.yaml -- the iContinuum image-processing chain.
+#
+#   Locust --> m1 /resize --> m2 /bw --> m3 (SSD) --> m4 /notify
+#                  \            \          \            \
+#                   +------------+----------+------------+--> db (timings, logs)
+#
+# ROUTING IS CARRIED BY THE REQUEST, NOT THE CLUSTER. Each stage reads the
+# comma-separated X-Webhooks header, forwards to the first URL, and passes
+# the rest along. So the Service names below are our choice -- they only
+# have to match what locustfile.py puts in X-Webhooks.
+#
+# Resource limits follow Table II of the IntentContinuum paper:
+#   m1, m2, m4 : 0.3 core / 312 MiB      m3 (SSD) : 0.5 core / 512 MiB
+# requests == limits (Guaranteed QoS) on purpose: a pod that can burst above
+# its request adds run-to-run noise that is hard to separate from the effect
+# being measured.
+#
+# Placement: m1 is pinned to worker1 as in the paper. The others are
+# *preferred* onto alternating nodes so every hop crosses the emulated
+# network -- but preferred rather than required, so scaled-out replicas can
+# spill to the other node instead of sitting Pending.
+#
+# NET_ADMIN is deliberately NOT granted. m1:v9's entrypoint tries to force
+# eth0 to MTU 1300; without the capability it logs a warning and continues.
+# m2 and m3 have no such fix, and the flannel MTU is already correct at
+# 1350, so leaving m1 alone keeps every pod on the same MTU.
+#
+# Apply:    sudo kubectl apply -f app-deployment.yaml
+# Remove:   sudo kubectl delete -f app-deployment.yaml
+
+# ---------------------------------------------------------------- db
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+  labels: {app: db, part-of: icontinuum}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: db}}
+  template:
+    metadata:
+      labels: {app: db, part-of: icontinuum}
+    spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - {key: kubernetes.io/hostname, operator: In, values: [master]}
+      containers:
+        - name: db
+          image: negin67/db:v9
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 5005}]
+          resources:
+            requests: {cpu: 200m, memory: 256Mi}
+            limits:   {cpu: 200m, memory: 256Mi}
+          readinessProbe:
+            tcpSocket: {port: 5005}
+            initialDelaySeconds: 3
+            periodSeconds: 2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-svc
+  labels: {part-of: icontinuum}
+spec:
+  selector: {app: db}
+  ports: [{port: 5005, targetPort: 5005}]
+
+# ---------------------------------------------------------------- m1 (entry)
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: m1
+  labels: {app: m1, part-of: icontinuum}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: m1}}
+  template:
+    metadata:
+      labels: {app: m1, part-of: icontinuum}
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: worker1     # as in the paper: entry fixed on W1
+      containers:
+        - name: m1
+          image: negin67/m1:v9
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 5001}]
+          env:
+            - name: POD_UID
+              valueFrom: {fieldRef: {fieldPath: metadata.uid}}
+          resources:
+            requests: {cpu: 300m, memory: 312Mi}
+            limits:   {cpu: 300m, memory: 312Mi}
+          # m1 exposes no GET health route, only POST /resize, so a TCP check
+          # is the best available readiness signal. Its entrypoint sleeps 2s
+          # before starting Flask, hence the initial delay.
+          readinessProbe:
+            tcpSocket: {port: 5001}
+            initialDelaySeconds: 4
+            periodSeconds: 2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: m1-svc
+  labels: {part-of: icontinuum}
+spec:
+  type: NodePort
+  selector: {app: m1}
+  ports:
+    - port: 5001
+      targetPort: 5001
+      nodePort: 30001        # Locust hits http://10.0.0.101:30001/resize
+
+# ---------------------------------------------------------------- m2
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: m2
+  labels: {app: m2, part-of: icontinuum}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: m2}}
+  template:
+    metadata:
+      labels: {app: m2, part-of: icontinuum}
+    spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - {key: kubernetes.io/hostname, operator: In, values: [master]}
+      containers:
+        - name: m2
+          image: negin67/m2:v8        # no v9 exists for m2
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 5002}]
+          env:
+            - name: POD_UID
+              valueFrom: {fieldRef: {fieldPath: metadata.uid}}
+          resources:
+            requests: {cpu: 300m, memory: 312Mi}
+            limits:   {cpu: 300m, memory: 312Mi}
+          readinessProbe:
+            tcpSocket: {port: 5002}
+            initialDelaySeconds: 3
+            periodSeconds: 2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: m2-svc
+  labels: {part-of: icontinuum}
+spec:
+  selector: {app: m2}
+  ports: [{port: 5002, targetPort: 5002}]
+
+# ---------------------------------------------------------------- m3 (SSD)
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: m3
+  labels: {app: m3, part-of: icontinuum}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: m3}}
+  template:
+    metadata:
+      labels: {app: m3, part-of: icontinuum}
+    spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - {key: kubernetes.io/hostname, operator: In, values: [worker1]}
+      containers:
+        - name: m3
+          image: negin67/m3-ssd:v8    # no v9 exists for m3-ssd
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 80}]
+          env:
+            - {name: DEPLOYMENT_NAME, value: m3}
+            - name: NODE_NAME
+              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+            - name: POD_NAME
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+            - name: POD_NAMESPACE
+              valueFrom: {fieldRef: {fieldPath: metadata.namespace}}
+            - name: POD_IP
+              valueFrom: {fieldRef: {fieldPath: status.podIP}}
+            - name: POD_HOST_IP
+              valueFrom: {fieldRef: {fieldPath: status.hostIP}}
+            - name: POD_UID
+              valueFrom: {fieldRef: {fieldPath: metadata.uid}}
+          resources:
+            requests: {cpu: 500m, memory: 512Mi}
+            limits:   {cpu: 500m, memory: 512Mi}
+          # THIS PROBE MATTERS MOST. m3 is the stage scale_latency.py measures,
+          # and the watchdog opens port 80 immediately -- long before the SSD
+          # model has loaded. A TCP probe would mark the pod Ready while it
+          # still cannot serve, making the action-latency floor look better
+          # than it is. /test goes through the watchdog to the real app, so it
+          # only succeeds once the app is genuinely up.
+          #
+          # If m3 pods sit at 0/1 Ready forever, /test may not return 200 on
+          # GET in this build: check `kubectl logs deploy/m3`, and as a fallback
+          # swap this for  tcpSocket: {port: 80}  -- then note in the paper
+          # that the floor for m3 is a lower bound.
+          readinessProbe:
+            httpGet: {path: /test, port: 80}
+            initialDelaySeconds: 5
+            periodSeconds: 2
+            failureThreshold: 60
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: m3-svc
+  labels: {part-of: icontinuum}
+spec:
+  selector: {app: m3}
+  ports: [{port: 80, targetPort: 80}]
+
+# ---------------------------------------------------------------- m4
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: m4
+  labels: {app: m4, part-of: icontinuum}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: m4}}
+  template:
+    metadata:
+      labels: {app: m4, part-of: icontinuum}
+    spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - {key: kubernetes.io/hostname, operator: In, values: [master]}
+      containers:
+        - name: m4
+          image: negin67/m4:v9
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 5004}]
+          env:
+            - {name: SPECIAL_OBJECT, value: person}
+            - name: POD_UID
+              valueFrom: {fieldRef: {fieldPath: metadata.uid}}
+          resources:
+            requests: {cpu: 300m, memory: 312Mi}
+            limits:   {cpu: 300m, memory: 312Mi}
+          readinessProbe:
+            tcpSocket: {port: 5004}
+            initialDelaySeconds: 3
+            periodSeconds: 2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: m4-svc
+  labels: {part-of: icontinuum}
+spec:
+  selector: {app: m4}
+  ports: [{port: 5004, targetPort: 5004}]

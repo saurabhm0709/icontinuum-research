@@ -13,6 +13,7 @@
 #   ./run.sh <scenario> <breach_users> <entry_url>
 #
 # Examples:
+#   ./run.sh smoke     0  http://10.0.0.101:30001     # always first
 #   ./run.sh calibrate 0  http://10.0.0.101:30001
 #   ./run.sh fast_ramp 22 http://10.0.0.101:30001
 
@@ -24,9 +25,13 @@ ENTRY_URL="${3:?missing entry_url, e.g. http://10.0.0.101:30001}"
 
 # ---- edit these once ----
 IMAGE_PATH="${IMAGE_PATH:-$HOME/iContinuum-exp/test_image.jpg}"
-ENTRY_PATH="${ENTRY_PATH:-/}"
-FIELD_NAME="${FIELD_NAME:-file}"
+ENTRY_PATH="${ENTRY_PATH:-/resize}"
+FIELD_NAME="${FIELD_NAME:-image}"
 RUNS_DIR="${RUNS_DIR:-$HOME/iContinuum-exp/runs}"
+# Chain routing -- must match the Services in app-deployment.yaml
+WEBHOOKS="${WEBHOOKS:-http://m2-svc:5002/bw,http://m3-svc:80/,http://m4-svc:5004/notify}"
+DB_URL="${DB_URL:-http://db-svc:5005/track_time}"
+LOGS_URL="${LOGS_URL:-http://db-svc:5005/log}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # -------------------------
 
@@ -41,18 +46,31 @@ echo " target   : $ENTRY_URL$ENTRY_PATH"
 echo "=============================================================="
 
 # --- pre-flight: fail fast rather than 40 minutes in ---
+# Sends ONE request with the full routing headers. Without X-Webhooks the real
+# m1 crashes (None.split) and returns 500, so a bare POST would always fail.
+# Checks the BODY as well as the status: the app returns {"error": ...} with
+# HTTP 200 when something breaks downstream.
 if [[ ! -f "$IMAGE_PATH" ]]; then
   echo "FATAL: image not found at $IMAGE_PATH" >&2; exit 1
 fi
-if ! curl -s -o /dev/null -m 10 -w '%{http_code}' -X POST \
-        -F "${FIELD_NAME}=@${IMAGE_PATH}" "${ENTRY_URL}${ENTRY_PATH}" \
-        | grep -qE '^(200|201|202)$'; then
-  echo "FATAL: pre-flight POST to the app did not return 2xx." >&2
-  echo "       Check ENTRY_URL, ENTRY_PATH and FIELD_NAME before running." >&2
-  echo "       Run manually to see the response:" >&2
-  echo "       curl -v -X POST -F '${FIELD_NAME}=@${IMAGE_PATH}' '${ENTRY_URL}${ENTRY_PATH}'" >&2
-  exit 1
+PF_BODY="$(mktemp)"
+PF_CODE="$(curl -s -o "$PF_BODY" -m 60 -w '%{http_code}' -X POST \
+  -H "X-Request-ID: preflight-$STAMP" \
+  -H "X-Webhooks: $WEBHOOKS" \
+  -H "X-Central-DB-URL: $DB_URL" \
+  -H "X-Logs-URL: $LOGS_URL" \
+  -H "X-Special-Object: person" \
+  -F "${FIELD_NAME}=@${IMAGE_PATH}" \
+  "${ENTRY_URL}${ENTRY_PATH}" || echo 000)"
+if [[ "$PF_CODE" != "200" ]] || grep -q '"error"' "$PF_BODY"; then
+  echo "FATAL: pre-flight request failed (HTTP $PF_CODE)." >&2
+  echo "       Response body:" >&2
+  sed 's/^/         /' "$PF_BODY" >&2
+  echo "       Check: sudo kubectl get pods -o wide   and   sudo kubectl logs deploy/m1" >&2
+  rm -f "$PF_BODY"; exit 1
 fi
+echo "pre-flight response: $(head -c 200 "$PF_BODY")"
+rm -f "$PF_BODY"
 echo "pre-flight OK: app accepted a test image."
 
 # --- metadata ---
@@ -102,13 +120,20 @@ BREACH_USERS="$BREACH_USERS" \
 IMAGE_PATH="$IMAGE_PATH" \
 ENTRY_PATH="$ENTRY_PATH" \
 FIELD_NAME="$FIELD_NAME" \
+WEBHOOKS="$WEBHOOKS" \
+DB_URL="$DB_URL" \
+LOGS_URL="$LOGS_URL" \
 REQUESTS_CSV="$RUN_DIR/requests.csv" \
 locust -f "$SCRIPT_DIR/locustfile.py" \
   --headless \
   -H "$ENTRY_URL" \
   --csv "$RUN_DIR/locust" \
   --only-summary \
-  2>&1 | tee "$RUN_DIR/locust.log"
+  2>&1 | tee "$RUN_DIR/locust.log" || LOCUST_RC=$?
+# Locust exits 1 whenever ANY request fails. Under breach conditions some
+# always will, so that is expected, not fatal. analyze.py reports the real
+# failure rate and decides whether the run is usable.
+echo "locust exit code: ${LOCUST_RC:-0} (1 just means some requests failed)"
 
 echo
 echo "=============================================================="
