@@ -19,8 +19,9 @@ Two jobs:
 
 Config is entirely by environment variable, so run.sh can drive it.
 
-    SCENARIO      smoke | calibrate | steady | slow_ramp | fast_ramp |
+    SCENARIO      smoke | calibrate | hold | steady | slow_ramp | fast_ramp |
                   burst | oscillate | composite      (default: calibrate)
+                  hold = constant BREACH_USERS users for HOLD_S seconds
     BREACH_USERS  calibrated user count where EMA_RT crosses 3s (default 20).
                   All scenarios except `calibrate` are defined relative to it.
     IMAGE_PATH    path to the ~500KB JPEG to POST (required)
@@ -178,6 +179,15 @@ def _build(scenario):
             (600, _u(0.6), _u(1.4), 1),
             (240, _u(1.4), _u(1.4), 2),
         ]
+
+    if scenario == "hold":
+        # Constant load at exactly BREACH_USERS users (used here as a plain user
+        # count, NOT a calibrated breach point) for HOLD_S seconds, default 900.
+        # Built for the scaling-feasibility test: hold a definite breach, scale
+        # the chain mid-run by hand, and check that response time recovers.
+        hold_s = int(os.getenv("HOLD_S", "900"))
+        n = max(1, int(round(BREACH_USERS)))
+        return [(hold_s, n, n, 5)]
 
     if scenario == "smoke":
         # 60 seconds at 2 users. Proves the whole pipeline -- app, headers,

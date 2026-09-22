@@ -36,6 +36,10 @@ metadata:
   labels: {app: db, part-of: icontinuum}
 spec:
   replicas: 1
+  # Recreate, not the default RollingUpdate: a rolling update starts the new pod
+  # BEFORE removing the old one, and on a full worker1 the replacement lands on
+  # master -- so placement would silently drift between runs.
+  strategy: {type: Recreate}
   selector: {matchLabels: {app: db}}
   template:
     metadata:
@@ -81,13 +85,27 @@ metadata:
   labels: {app: m1, part-of: icontinuum}
 spec:
   replicas: 1
+  # Recreate, not the default RollingUpdate: a rolling update starts the new pod
+  # BEFORE removing the old one, and on a full worker1 the replacement lands on
+  # master -- so placement would silently drift between runs.
+  strategy: {type: Recreate}
   selector: {matchLabels: {app: m1}}
   template:
     metadata:
       labels: {app: m1, part-of: icontinuum}
     spec:
-      nodeSelector:
-        kubernetes.io/hostname: worker1     # as in the paper: entry fixed on W1
+      # Was a hard nodeSelector (as in the paper). Calibration on Sept 22 showed
+      # m1 is the first stage to saturate, and worker1's 2 cores are already
+      # fully claimed by m1 + m3 -- so with a hard pin m1 could never scale out.
+      # "Preferred" keeps the first replica on worker1 (matching the paper) and
+      # lets extra replicas schedule on master.
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - {key: kubernetes.io/hostname, operator: In, values: [worker1]}
       containers:
         - name: m1
           image: negin67/m1:v9
@@ -140,6 +158,10 @@ metadata:
   labels: {app: m2, part-of: icontinuum}
 spec:
   replicas: 1
+  # Recreate, not the default RollingUpdate: a rolling update starts the new pod
+  # BEFORE removing the old one, and on a full worker1 the replacement lands on
+  # master -- so placement would silently drift between runs.
+  strategy: {type: Recreate}
   selector: {matchLabels: {app: m2}}
   template:
     metadata:
@@ -187,6 +209,10 @@ metadata:
   labels: {app: m3, part-of: icontinuum}
 spec:
   replicas: 1
+  # Recreate, not the default RollingUpdate: a rolling update starts the new pod
+  # BEFORE removing the old one, and on a full worker1 the replacement lands on
+  # master -- so placement would silently drift between runs.
+  strategy: {type: Recreate}
   selector: {matchLabels: {app: m3}}
   template:
     metadata:
@@ -264,6 +290,10 @@ metadata:
   labels: {app: m4, part-of: icontinuum}
 spec:
   replicas: 1
+  # Recreate, not the default RollingUpdate: a rolling update starts the new pod
+  # BEFORE removing the old one, and on a full worker1 the replacement lands on
+  # master -- so placement would silently drift between runs.
+  strategy: {type: Recreate}
   selector: {matchLabels: {app: m4}}
   template:
     metadata:
