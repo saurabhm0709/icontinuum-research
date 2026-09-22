@@ -23,6 +23,26 @@ def kubectl(args):
     return subprocess.run(["kubectl"] + args, capture_output=True, text=True, check=True).stdout
 
 
+def to_epoch(v):
+    """m1/m2/m4 record naive ISO timestamps (UTC); m3 records epoch seconds."""
+    if v in (None, ""):
+        return None
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return pd.Timestamp(v, tz="UTC").timestamp()
+
+
+def to_secs(v):
+    """m1/m2/m4 record 'H:MM:SS.ffffff'; m3 records plain seconds."""
+    if v in (None, ""):
+        return None
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return pd.to_timedelta(v).total_seconds()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True)
@@ -65,9 +85,21 @@ def main():
         if not isinstance(rec, dict):
             continue
         row = {"rt_s": rt}
+        st = {i: (rec.get(f"microservice{i}", {}) or {}) for i in (1, 2, 3, 4)}
         for i in (1, 2, 3):
-            st = rec.get(f"microservice{i}", {}) or {}
-            row[f"m{i}"] = label(st.get("pod_uid"))
+            row[f"m{i}"] = label(st[i].get("pod_uid"))
+        try:
+            s_ = {i: to_epoch(st[i].get("start_time")) for i in st}
+            e_ = {i: to_epoch(st[i].get("end_time")) for i in st}
+            for i in (1, 2, 3, 4):
+                row[f"proc{i}"] = to_secs(st[i].get("processing_time"))
+            # gap = previous stage finished -> next stage started: db write,
+            # network transfer, and waiting for a free worker thread.
+            row["gap12"] = s_[2] - e_[1]
+            row["gap23"] = s_[3] - e_[2]
+            row["gap34"] = s_[4] - e_[3]
+        except (TypeError, ValueError):
+            pass
         rows.append(row)
 
     if not rows:
@@ -84,6 +116,15 @@ def main():
             print(f"  {pod:55s} {int(s['count']):5d} req ({s['share']:4.1f}%)  "
                   f"mean {s['mean']:5.2f}s  median {s['median']:5.2f}s")
         print()
+
+    cols = ["proc1", "gap12", "proc2", "gap23", "proc3", "gap34", "proc4"]
+    have = [c for c in cols if c in d]
+    if have:
+        print("--- where the time goes, by m3 replica (mean seconds) ---")
+        print("  " + " " * 45 + "  ".join(f"{c:>6s}" for c in have))
+        for pod, g in d.groupby("m3"):
+            print(f"  {pod:45s}" + "  ".join(f"{g[c].mean():6.2f}" for c in have))
+        print("  proc = time inside a stage; gapXY = stage X done -> stage Y started\n")
 
     fast = (d["rt_s"] < 3).mean() * 100
     print(f"requests under 3s: {fast:.1f}%   over 3s: {100 - fast:.1f}%")
