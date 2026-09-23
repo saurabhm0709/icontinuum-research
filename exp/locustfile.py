@@ -19,7 +19,7 @@ Two jobs:
 
 Config is entirely by environment variable, so run.sh can drive it.
 
-    SCENARIO      smoke | calibrate | hold | steady | slow_ramp | fast_ramp |
+    SCENARIO      smoke | calibrate | hold | cycles | steady | slow_ramp | fast_ramp |
                   burst | oscillate | composite      (default: calibrate)
                   hold = constant BREACH_USERS users for HOLD_S seconds
     BREACH_USERS  calibrated user count where EMA_RT crosses 3s (default 20).
@@ -179,6 +179,29 @@ def _build(scenario):
             (600, _u(0.6), _u(1.4), 1),
             (240, _u(1.4), _u(1.4), 2),
         ]
+
+    if scenario == "cycles":
+        # Multi-event trace for lead-time characterisation (Phase 1). Repeats
+        #   quiet (low level) -> ramp up to peak -> hold -> drop back to quiet
+        # once per entry in CYCLE_RAMPS, whose values are the ramp durations
+        # in seconds (0 = an instant step, i.e. a burst). Default "0,90,300,
+        # 0,90,300" gives six breach events at three onset speeds in one run
+        # (~46 min). Single-event traces give too few events to report
+        # detection rates or lead times credibly; this is the fix.
+        ramps = [int(x) for x in os.getenv("CYCLE_RAMPS", "0,90,300,0,90,300").split(",")]
+        quiet = int(os.getenv("CYCLE_QUIET", "180"))
+        hold = int(os.getenv("CYCLE_HOLD", "120"))
+        lo, hi = _u(0.5), _u(1.5)
+        seg = []
+        for r in ramps:
+            seg.append((quiet, lo, lo, 100))          # instant drop to quiet
+            if r <= 0:
+                seg.append((hold, hi, hi, 100))       # instant step up
+            else:
+                seg.append((r, lo, hi, 1))            # gradual ramp
+                seg.append((hold, hi, hi, 1))
+        seg.append((quiet, lo, lo, 100))              # final quiet: observe recovery
+        return seg
 
     if scenario == "hold":
         # Constant load at exactly BREACH_USERS users (used here as a plain user
