@@ -15,7 +15,18 @@ Forecasters compared (all see only the past EMA_RT series, 5 s grid):
                construction. The baseline.
   linear    -- least-squares trend over the last LIN_WIN samples, extrapolated.
                The simple alternative a reviewer will ask about.
-  arima     -- ARIMA(1,1,1) refitted on a trailing window at every step.
+  arima<W>[d] -- ARIMA(1,1,1) refitted at every step on the last W samples,
+               with ('d') or without a drift term. Pre-declared variants:
+               W in {12 (60 s), 36 (3 min)} x drift in {no, yes}.
+
+Model selection (declared Sept 23, before any selection data existed):
+Phase 1 traces are the SELECTION set; Phase 2 closed-loop runs are the
+held-out TEST set. The (model, horizon) carried into Phase 2 is the one that
+prevents the most breaches on Phase 1 with false alarms <= 2 per hour in-SLA
+(ties -> lower MAE@H). Headline results must come from Phase 2, never from
+this replay. Whole-trace forecast error alone is NOT the criterion: most of a
+trace is flat, where persistence trivially wins, so it would select against
+trend-following, i.e. against early warning.
 
 For each horizon H, a forecaster alarms at step t if the current EMA_RT or any
 forecast point within the next H seconds exceeds the deadline.
@@ -92,33 +103,55 @@ def fc_linear(hist, steps, win):
     return intercept + slope * fut
 
 
-def fc_arima(hist, steps):
+def fc_arima(hist, steps, drift=False):
     from statsmodels.tsa.arima.model import ARIMA
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         try:
-            res = ARIMA(hist, order=(1, 1, 1)).fit()
+            res = ARIMA(hist, order=(1, 1, 1), trend=("t" if drift else "n")).fit()
             return np.asarray(res.forecast(steps=steps), dtype=float)
         except Exception:
             return np.full(steps, hist[-1])   # fallback: persistence
 
 
+def parse_model(name, default_window):
+    """'reactive' | 'linear' | 'arima' | 'arima<W>' | 'arima<W>d'  ->  (kind, window, drift)."""
+    if name.startswith("arima"):
+        rest = name[5:]
+        drift = rest.endswith("d")
+        if drift:
+            rest = rest[:-1]
+        window = int(rest) if rest else default_window
+        return "arima", window, drift
+    return name, default_window, False
+
+
 def forecast_paths(ema, model, max_steps, window, warmup, lin_win):
     """paths[t] = forecast of the next max_steps values, using ema[:t+1]."""
+    kind, window, drift = parse_model(model, window)
     n = len(ema)
     paths = np.full((n, max_steps), np.nan)
     for t in range(warmup, n):
         hist = ema[max(0, t - window + 1): t + 1]
-        if model == "reactive":
+        if kind == "reactive":
             p = fc_reactive(hist, max_steps)
-        elif model == "linear":
+        elif kind == "linear":
             p = fc_linear(hist, max_steps, lin_win)
-        elif model == "arima":
-            p = fc_arima(hist, max_steps)
+        elif kind == "arima":
+            p = fc_arima(hist, max_steps, drift)
         else:
             raise ValueError(model)
         paths[t] = p
     return paths
+
+
+def forecast_mae(ema, paths, h_steps, warmup):
+    """Mean |forecast h steps ahead - what actually happened|. Model-selection
+    criterion that is independent of the detection scoring."""
+    n = len(ema)
+    errs = [abs(paths[t, h_steps - 1] - ema[t + h_steps])
+            for t in range(warmup, n - h_steps) if not np.isnan(paths[t, h_steps - 1])]
+    return errs
 
 
 # --------------------------------------------------------------- scoring
@@ -200,7 +233,8 @@ def score(ema, alarms, onsets, thr, lmax_steps, relief_steps, warmup):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", action="append", required=True, help="run dir (repeatable)")
-    ap.add_argument("--models", default="reactive,linear,arima")
+    ap.add_argument("--models", default="reactive,linear,arima12,arima12d,arima36,arima36d",
+                    help="arima<W>[d]: W = history samples (12 = 60s, 36 = 3min), d = with drift")
     ap.add_argument("--horizons", default="15,30,45,60,90", help="seconds")
     ap.add_argument("--threshold", type=float, default=3.0)
     ap.add_argument("--window", type=int, default=36, help="history samples for fitting (36 = 3 min)")
@@ -237,6 +271,7 @@ def main():
                 hs = max(1, int(round(h / GRID)))
                 al = alarms_for(ema, paths, hs, args.threshold, args.warmup, args.debounce)
                 sc = score(ema, al, onsets, args.threshold, lmax_steps, relief_steps, args.warmup)
+                sc["abs_errs"] = forecast_mae(ema, paths, hs, args.warmup)
                 results[m][h].append(sc)
                 run_rec["alarms"][f"{m}@{h}"] = al.astype(int).tolist()
         run_rec["ema"] = ema.tolist()
@@ -248,7 +283,7 @@ def main():
           f"'prevented' = lead >= {args.relief:.0f}s")
     print("=" * 86)
     print(f"  {'model':9s} {'H(s)':>5s} {'events':>6s} {'early':>6s} {'prevent':>8s} "
-          f"{'lead mean':>10s} {'lead med':>9s} {'false':>6s} {'false/h':>8s}")
+          f"{'lead mean':>10s} {'lead med':>9s} {'false':>6s} {'false/h':>8s} {'MAE@H':>7s}")
     summary = []
     for m in models:
         for h in horizons:
@@ -262,13 +297,17 @@ def main():
             lm = float(np.mean(leads)) if leads else float("nan")
             lmed = float(np.median(leads)) if leads else float("nan")
             fph = fa / hrs if hrs > 0 else float("nan")
-            print(f"  {m:9s} {h:5d} {ev:6d} {ea:6d} {pv:8d} {lm:9.1f}s {lmed:8.1f}s {fa:6d} {fph:8.2f}")
+            errs = [x for r in rs for x in r["abs_errs"]]
+            mae = float(np.mean(errs)) if errs else float("nan")
+            print(f"  {m:9s} {h:5d} {ev:6d} {ea:6d} {pv:8d} {lm:9.1f}s {lmed:8.1f}s {fa:6d} {fph:8.2f} {mae:6.3f}s")
             summary.append({"model": m, "horizon_s": h, "events": ev, "early": ea,
                             "prevented": pv, "lead_mean_s": lm, "lead_median_s": lmed,
-                            "false_alarms": fa, "false_per_hour": fph})
+                            "false_alarms": fa, "false_per_hour": fph, "mae_s": mae})
             if m == "reactive":
                 break   # reactive ignores the horizon; one row is enough
     print("  lead = unbroken alarm time before onset; false/h = false alarms per hour in-SLA")
+    print("  MAE@H = mean |forecast H s ahead - actual| over the whole trace (supporting")
+    print("          information; dominated by flat periods, so it favours cautious models)")
 
     if args.out:
         with open(args.out, "w") as f:
