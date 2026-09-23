@@ -85,8 +85,15 @@ echo "pre-flight OK: app accepted a test image."
   echo "  \"started_epoch\": $(date +%s),"
   echo "  \"host\": \"$(hostname)\","
   echo "  \"git_commit\": \"$(cd "$SCRIPT_DIR" && git rev-parse --short HEAD 2>/dev/null || echo unknown)\","
-  DIRTY_COUNT="$(cd "$SCRIPT_DIR" && git status --porcelain 2>/dev/null | wc -l)"
+  # `|| true` matters: outside a git repo, git fails and -o pipefail + -e would
+  # otherwise kill the script silently halfway through writing meta.json.
+  DIRTY_COUNT="$(cd "$SCRIPT_DIR" && git status --porcelain 2>/dev/null | wc -l || true)"
   echo "  \"git_dirty_file_count\": ${DIRTY_COUNT:-0},"
+  echo "  \"low_frac\": \"${LOW_FRAC:-}\","
+  echo "  \"high_frac\": \"${HIGH_FRAC:-}\","
+  echo "  \"controller\": \"${CONTROLLER:-none}\","
+  echo "  \"ctrl_model\": \"${CTRL_MODEL:-}\","
+  echo "  \"ctrl_horizon_s\": \"${CTRL_H:-}\","
   echo "  \"notes\": \"\""
   echo "}"
 } > "$RUN_DIR/meta.json"
@@ -103,7 +110,30 @@ python3 "$SCRIPT_DIR/collector.py" \
   > "$RUN_DIR/collector.log" 2>&1 &
 COLLECTOR_PID=$!
 
+# --- controller (Phase 2 only) ---
+# CONTROLLER=reactive|proactive enables it; unset or "none" = Phase 1 shadow
+# mode (no scaling at all). CTRL_MODEL and CTRL_H choose the forecaster and
+# horizon for proactive mode. It watches $RUN_DIR/requests.csv, which Locust
+# creates once the load starts.
+CONTROLLER_PID=""
+if [[ -n "${CONTROLLER:-}" && "${CONTROLLER}" != "none" ]]; then
+  echo "starting controller: mode=$CONTROLLER model=${CTRL_MODEL:-linear} H=${CTRL_H:-45}s"
+  python3 "$SCRIPT_DIR/controller.py" \
+    --run-dir "$RUN_DIR" \
+    --mode "$CONTROLLER" \
+    --model "${CTRL_MODEL:-linear}" \
+    --horizon "${CTRL_H:-45}" \
+    > "$RUN_DIR/controller.log" 2>&1 &
+  CONTROLLER_PID=$!
+fi
+
 cleanup() {
+  if [[ -n "$CONTROLLER_PID" ]]; then
+    echo "stopping controller (pid $CONTROLLER_PID)..."
+    kill -TERM "$CONTROLLER_PID" 2>/dev/null || true
+    wait "$CONTROLLER_PID" 2>/dev/null || true
+    grep -E ",fire,|scale_" "$RUN_DIR/controller_events.csv" 2>/dev/null | sed 's/^/  controller: /' || true
+  fi
   echo "stopping collector (pid $COLLECTOR_PID)..."
   kill -TERM "$COLLECTOR_PID" 2>/dev/null || true
   wait "$COLLECTOR_PID" 2>/dev/null || true
