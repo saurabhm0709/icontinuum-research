@@ -106,6 +106,20 @@ spec:
               preference:
                 matchExpressions:
                   - {key: kubernetes.io/hostname, operator: In, values: [worker1]}
+        # Sept 23 fix: once worker1 was raised to 4 cores, its nodeAffinity
+        # preference let BOTH m1 replicas land there alongside m3 -- three
+        # CPU-heavy pods sharing 4 cores, reproducing the same interference
+        # this affinity change was meant to avoid. podAntiAffinity spreads
+        # replicas of the SAME deployment across different nodes whenever
+        # possible (preferred, not required, so a single-node emergency
+        # still schedules rather than going Pending).
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels: {app: m1}
+                topologyKey: kubernetes.io/hostname
       containers:
         - name: m1
           image: negin67/m1:v9
@@ -225,6 +239,16 @@ spec:
               preference:
                 matchExpressions:
                   - {key: kubernetes.io/hostname, operator: In, values: [worker1]}
+        # Same spreading fix as m1 -- see its comment above for why (Sept 23:
+        # once worker1 got 4 cores, nodeAffinity alone let both replicas of a
+        # deployment pile onto it together).
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels: {app: m3}
+                topologyKey: kubernetes.io/hostname
       containers:
         - name: m3
           image: negin67/m3-ssd:v8    # no v9 exists for m3-ssd
