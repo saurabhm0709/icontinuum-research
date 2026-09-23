@@ -31,15 +31,17 @@ trend-following, i.e. against early warning.
 For each horizon H, a forecaster alarms at step t if the current EMA_RT or any
 forecast point within the next H seconds exceeds the deadline.
 
-Scoring per breach event (onset o = first grid step with EMA_RT > deadline):
-  lead      -- length of the unbroken alarm run immediately before o
-               (0 if no alarm at o-1), capped at --lmax.
+Scoring matches controller.py's policy (one-shot, fires on the FIRST alarm).
+Per breach event (onset o = first grid step with EMA_RT > deadline):
+  lead      -- time from the first alarm in the look-back window to o; the
+               window is at most --lmax long and never reaches back past the
+               end of the previous breach.
   early     -- lead > 0.
   prevented -- lead >= --relief (default 40 s, the measured time-to-relief:
                an alarm that early gives scaling time to take effect).
-False alarms: whole alarm runs that contain no breach step and do not lead
-into an onset. Alarm gaps of <= --debounce steps are bridged first, as a real
-controller's cooldown would. Reported per hour of in-SLA time.
+False alarms: alarm runs that START in-SLA with no onset within the next
+--lmax (where a one-shot controller would scale for nothing). Alarm gaps of
+<= --debounce steps are bridged first. Reported per hour of in-SLA time.
 
 Usage (anywhere with pandas + statsmodels; do NOT run on master during a live
 trace -- it would compete for CPU with the experiment):
@@ -182,37 +184,44 @@ def alarms_for(ema, paths, h_steps, thr, warmup, debounce):
 
 
 def score(ema, alarms, onsets, thr, lmax_steps, relief_steps, warmup):
+    """Score the policy controller.py actually executes: ONE-SHOT, FIRST ALARM.
+
+    lead  -- for each onset o: time from the FIRST alarm in the look-back
+             window to o. The window starts at the latest of (o - lmax), the
+             end of the previous breach, and warmup -- so an alarm belonging
+             to an earlier breach, or a stale one from long before, is never
+             credited. 0 if no alarm in the window.
+    false -- an alarm run that STARTS in-SLA with no onset within the next
+             lmax: exactly the case where a one-shot controller scales for
+             nothing.
+    Earlier versions credited only the unbroken alarm run just before the
+    onset; that under-scored early warnings that briefly dropped out and
+    counted the early part as a false alarm, i.e. it scored a different policy
+    from the one Phase 2 runs.
+    """
     n = len(ema)
+    above = ema > thr
     leads = []
     for o in onsets:
         if o <= warmup:
             continue          # breach began before the forecaster had history
-        k = 0
-        i = o - 1
-        while i >= warmup and alarms[i] and k < lmax_steps:
-            k += 1
-            i -= 1
-        leads.append(k)
-    # False alarm = a whole alarm run (breach steps included, since EMA > thr
-    # also alarms) that contains NO breach step and is not immediately
-    # followed by an onset. Runs that continue a breach or lead into one are
-    # true alarms; lingering alarm after a breach is part of that breach's
-    # run, not a spurious scale-up.
-    onset_set = set(onsets)
-    false_runs, i = 0, warmup
-    while i < n:
-        if alarms[i]:
-            j = i
-            while j + 1 < n and alarms[j + 1]:
-                j += 1
-            touches_breach = bool(np.any(ema[i:j + 1] > thr))
-            leads_into = (j + 1) in onset_set or (j + 2) in onset_set
-            if not touches_breach and not leads_into:
+        prev = o - 1
+        while prev >= warmup and not above[prev]:
+            prev -= 1
+        lo = max(prev + 1, o - lmax_steps, warmup)
+        hits = np.flatnonzero(alarms[lo:o])
+        leads.append(int(o - (lo + hits[0])) if len(hits) else 0)
+
+    onset_arr = np.asarray(onsets)
+    false_runs = 0
+    for i in range(warmup, n):
+        run_start = alarms[i] and (i == warmup or not alarms[i - 1])
+        if run_start and not above[i]:
+            upcoming = onset_arr[(onset_arr > i) & (onset_arr <= i + lmax_steps)]
+            if len(upcoming) == 0:
                 false_runs += 1
-            i = j + 1
-        else:
-            i += 1
-    ok_steps = int(np.sum(ema[warmup:] <= thr))
+
+    ok_steps = int(np.sum(~above[warmup:]))
     hours = ok_steps * GRID / 3600.0
     leads_s = [k * GRID for k in leads]
     return {
@@ -305,7 +314,7 @@ def main():
                             "false_alarms": fa, "false_per_hour": fph, "mae_s": mae})
             if m == "reactive":
                 break   # reactive ignores the horizon; one row is enough
-    print("  lead = unbroken alarm time before onset; false/h = false alarms per hour in-SLA")
+    print("  lead = first alarm -> onset (one-shot policy, <= lmax); false/h = alarm runs with no breach within lmax, per hour in-SLA")
     print("  MAE@H = mean |forecast H s ahead - actual| over the whole trace (supporting")
     print("          information; dominated by flat periods, so it favours cautious models)")
 
