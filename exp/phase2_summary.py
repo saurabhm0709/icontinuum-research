@@ -99,17 +99,21 @@ def find_cols(df, key):
 
 
 def onset_from_log(run_name, log_path):
+    """Read onset_s / controller for this run from phase2_log.csv by COLUMN NAME."""
     if not os.path.exists(log_path):
         return None, None
-    with open(log_path) as f:
-        for row in csv.reader(f):
-            if any(run_name in x for x in row):
-                onset = ctrl = None
-                for x in row:
-                    x = x.strip()
-                    if x in ("0", "90", "300"): onset = int(x)
-                    if x in ("R", "P", "reactive", "proactive"): ctrl = x
-                return onset, ctrl
+    with open(log_path, newline="") as f:
+        rdr = csv.DictReader(f)
+        if not rdr.fieldnames or "run_dir" not in rdr.fieldnames:
+            return None, None          # unheadered log: don't guess
+        for row in rdr:
+            if (row.get("run_dir") or "").strip() == run_name:
+                raw = (row.get("onset_s") or "").strip()
+                try:
+                    onset = int(raw)
+                except ValueError:
+                    onset = None
+                return onset, (row.get("controller") or "").strip() or None
     return None, None
 
 
