@@ -16,6 +16,9 @@ Rules (fixed before looking at Phase 2 aggregates):
   * RAW (no warmup) violated time is printed too: it must match analyze.py.
   * Fire time = first 5 s sample where desired replicas of m1 > 1.
   * Replica-seconds = sum over samples of ready replicas (m1+m2+m3) * grid step.
+  * Episode class (fixed Sept 28, before runs 10-18): SATURATION if it starts after
+    the ramp reached peak (240 + onset_s) AND all m1-m3 replicas had been ready for
+    >= SETTLE_S; otherwise ONSET. Both totals are always reported.
 
 Usage:
   python3 phase2_summary.py --run RUN_DIR [--run RUN_DIR ...] [--csv out.csv]
@@ -28,6 +31,7 @@ WARMUP_S = 120.0
 UPPER = 3.0
 MERGE_GAP_S = 30.0
 RAMP_START_S = 240.0          # CYCLE_QUIET
+SETTLE_S = 20.0               # ~one EMA memory after all replicas ready
 STAGES = ("m1", "m2", "m3")
 LOG_DEFAULT = os.path.expanduser("~/iContinuum-exp/phase2_log.csv")
 
@@ -154,6 +158,12 @@ def summarise(run, log_path, show_columns=False):
         rep_s = float(sum(pd.to_numeric(jn[c], errors="coerce").fillna(0).sum()
                           for c in ready.values()) * step)
 
+    ready_all_t = None
+    if len(ready) == 3:
+        ok = jn[[ready[k] for k in STAGES]].apply(pd.to_numeric, errors="coerce").ge(2).all(axis=1)
+        if ok.any():
+            ready_all_t = float(jn.loc[ok, jt].iloc[0])
+
     meta = {}
     mp = os.path.join(run, "meta.json")
     if os.path.exists(mp):
@@ -161,17 +171,30 @@ def summarise(run, log_path, show_columns=False):
     onset, ctrl_log = onset_from_log(name, log_path)
     ctrl = meta.get("controller") or ctrl_log or "?"
 
+    ramp_end = RAMP_START_S + onset if onset is not None else None
+
+    def cls(ep):
+        if ramp_end is None or ready_all_t is None:
+            return "?"
+        return "saturation" if (ep[0] >= ramp_end and ep[0] >= ready_all_t + SETTLE_S) else "onset"
+
+    on_v = sum(max(0.0, e - max(s_, WARMUP_S)) for s_, e in counted if cls((s_, e)) == "onset")
+    sat_v = sum(max(0.0, e - max(s_, WARMUP_S)) for s_, e in counted if cls((s_, e)) == "saturation")
+    on_n = sum(1 for x in counted if cls(x) == "onset")
+
     # ---- print ----
     print("=" * 66)
     print(f" {name}   controller={ctrl}   onset={onset if onset is not None else '?'}s")
     print("=" * 66)
     print(f"  duration {dur:.0f}s | warmup excluded 0-{WARMUP_S:.0f}s | scored window {adj_den:.0f}s")
     for i, (s, en) in enumerate(eps, 1):
-        tag = "EXCLUDED (warmup)" if en <= WARMUP_S else ("partly in warmup" if s < WARMUP_S else "")
+        tag = "EXCLUDED (warmup)" if en <= WARMUP_S else cls((s, en)).upper()
         print(f"    B{i}: t+{s:7.1f} -> t+{en:7.1f}  ({en-s:5.1f}s)  {tag}")
     print(f"  RAW violated      : {raw_v:6.1f}s   <-- must equal analyze.py's 'upper' number")
     print(f"  violated (scored) : {adj_v:6.1f}s  over {len(counted)} episode(s)")
+    print(f"    of which onset  : {on_v:6.1f}s over {on_n} | saturation: {sat_v:6.1f}s")
     print(f"  satisfaction      : {100*(1-adj_v/adj_den):5.1f}%  (raw {100*(1-raw_v/dur):5.1f}%)")
+    print(f"  all replicas ready: " + (f"t+{ready_all_t:.0f}s" if ready_all_t is not None else "never/n.a."))
     if fire_t is not None:
         print(f"  scale-out at      : t+{fire_t:.0f}s  (= ramp start +{fire_t-RAMP_START_S:.0f}s, 5s resolution)")
     else:
@@ -181,7 +204,8 @@ def summarise(run, log_path, show_columns=False):
 
     return dict(run=name, controller=ctrl, onset_s=onset, duration_s=round(dur, 1),
                 raw_violated_s=round(raw_v, 1), violated_s=round(adj_v, 1),
-                episodes=len(counted), satisfaction_pct=round(100*(1-adj_v/adj_den), 2),
+                episodes=len(counted), onset_violated_s=round(on_v, 1), onset_episodes=on_n,
+                saturation_violated_s=round(sat_v, 1), satisfaction_pct=round(100*(1-adj_v/adj_den), 2),
                 fire_t_s=fire_t, fire_after_ramp_start_s=None if fire_t is None else fire_t-RAMP_START_S,
                 replica_seconds=None if rep_s is None else round(rep_s))
 
@@ -201,7 +225,9 @@ def main():
         print("\n=== controller x onset (mean over repetitions) ===")
         g = df.groupby(["onset_s", "controller"], dropna=False).agg(
             n=("run", "count"), violated_s=("violated_s", "mean"),
-            episodes=("episodes", "mean"), satisfaction=("satisfaction_pct", "mean"),
+            episodes=("episodes", "mean"), onset_v=("onset_violated_s", "mean"),
+            onset_ep=("onset_episodes", "mean"), sat_v=("saturation_violated_s", "mean"),
+            satisfaction=("satisfaction_pct", "mean"),
             fire_after_ramp=("fire_after_ramp_start_s", "mean"),
             replica_s=("replica_seconds", "mean"))
         print(g.round(1).to_string())
