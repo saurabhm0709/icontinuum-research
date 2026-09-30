@@ -1,0 +1,6 @@
+[2026-09-23 12:09:45,493] master/WARNING/locust.main: Python 3.8 support is deprecated and will be removed soon
+[2026-09-23 12:09:45,494] master/INFO/locust.runners: Shape test starting.
+[2026-09-23 12:09:45,496] master/INFO/locust.runners: Shape worker starting
+[2026-09-23 12:09:45,496] master/INFO/locust.runners: Shape test updating to 15 users at 5.00 spawn rate
+[2026-09-23 12:09:45,496] master/INFO/locust.runners: Ramping to 15 users at a rate of 5.00 per second
+[2026-09-23 12:09:47,506] master/INFO/locust.runners: All users spawned: {"ImageUser": 15} (15 total users)

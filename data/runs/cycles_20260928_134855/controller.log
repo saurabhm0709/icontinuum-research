@@ -1,0 +1,4 @@
+[controller] mode=proactive model=arima36d H=150.0s thr=3.0s grid=5.0s warmup=120s
+[controller] FIRE at +260s: ema=3.020 forecast_max=6.229842594213021
+[controller] kubectl -> ok
+[controller] stopped (fired=True)

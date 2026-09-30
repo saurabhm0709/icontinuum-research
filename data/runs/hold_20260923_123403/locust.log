@@ -1,0 +1,37 @@
+[2026-09-23 12:34:14,688] master/WARNING/locust.main: Python 3.8 support is deprecated and will be removed soon
+[2026-09-23 12:34:14,689] master/INFO/locust.runners: Shape test starting.
+[2026-09-23 12:34:14,690] master/INFO/locust.runners: Shape worker starting
+[2026-09-23 12:34:14,690] master/INFO/locust.runners: Shape test updating to 11 users at 5.00 spawn rate
+[2026-09-23 12:34:14,691] master/INFO/locust.runners: Ramping to 11 users at a rate of 5.00 per second
+[2026-09-23 12:34:16,697] master/INFO/locust.runners: All users spawned: {"ImageUser": 11} (11 total users)
+[2026-09-23 12:44:14,863] master/INFO/locust.runners: Shape test stopping
+[2026-09-23 12:44:15,002] master/INFO/locust.main: --run-time limit reached, shutting down
+[2026-09-23 12:44:15,003] master/INFO/locust.main: Starting Locust 2.25.0
+[2026-09-23 12:44:15,004] master/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+POST     process                                                                         1969     0(0.00%) |   3339     768    7416   3600 |    3.28        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      1969     0(0.00%) |   3339     768    7416   3600 |    3.28        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+POST     process                                                                              3600   4100   4200   4300   4500   4800   5400   5500   7400   7400   7400   1969
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                           3600   4100   4200   4300   4500   4800   5400   5500   7400   7400   7400   1969
+
+==============================================================
+  SCENARIO      : hold
+  DURATION      : 600s (10.0 min)
+  BREACH_USERS  : 11
+  PEAK USERS    : 11
+  IMAGE         : test_image.jpg (503.7 KB)
+  ENTRY PATH    : /resize  field=image
+  X-Webhooks    : http://m2-svc:5002/bw,http://m3-svc:80/,http://m4-svc:5004/notify
+  DB / LOGS     : http://db-svc:5005/track_time | http://db-svc:5005/log
+  PER-REQ LOG   : /home/saurabh/iContinuum-exp/runs/hold_20260923_123403/requests.csv
+  SEGMENTS      : 600s 11->11u
+==============================================================
+
+  Wrote 1969 request records to /home/saurabh/iContinuum-exp/runs/hold_20260923_123403/requests.csv

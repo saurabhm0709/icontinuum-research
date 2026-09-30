@@ -1,0 +1,17 @@
+{
+  "scenario": "smoke",
+  "breach_users": 0,
+  "entry_url": "http://10.0.0.101:30001/resize",
+  "image_path": "/home/saurabh/iContinuum-exp/test_image.jpg",
+  "image_bytes": 515821,
+  "started_at": "2026-09-21T14:46:00+05:30",
+  "started_epoch": 1789982160,
+  "host": "master",
+  "git_commit": "6d569ac",
+  "git_dirty": " M exp/analyze.py
+ M exp/locustfile.py
+ M exp/metrics_config.py
+ M exp/run.sh
+?? exp/image_report.txt",
+  "notes": ""
+}

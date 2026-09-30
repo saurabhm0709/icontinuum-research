@@ -1,0 +1,4 @@
+[controller] mode=reactive model=linear H=45.0s thr=3.0s grid=5.0s warmup=120s
+[controller] FIRE at +260s: ema=3.074 forecast_max=n/a
+[controller] kubectl -> ok
+[controller] stopped (fired=True)

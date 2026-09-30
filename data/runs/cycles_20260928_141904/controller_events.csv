@@ -1,0 +1,5 @@
+ts,event,detail
+1790585347.030,start,mode=reactive model=linear H=45.0s thr=3.0
+1790585607.036,fire,ema=3.074 forecast_max=n/a
+1790585607.631,scale_ok,deployment.apps/m1 scaled | deployment.apps/m2 scaled | deployment.apps/m3 scaled
+1790586137.034,stop,fired=True requests_seen=2283

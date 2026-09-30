@@ -1,0 +1,133 @@
+[2026-09-23 14:06:18,995] master/WARNING/locust.main: Python 3.8 support is deprecated and will be removed soon
+[2026-09-23 14:06:18,996] master/INFO/locust.runners: Shape test starting.
+[2026-09-23 14:06:18,997] master/INFO/locust.runners: Shape worker starting
+[2026-09-23 14:06:18,998] master/INFO/locust.runners: Shape test updating to 5 users at 100.00 spawn rate
+[2026-09-23 14:06:18,999] master/INFO/locust.runners: Ramping to 5 users at a rate of 100.00 per second
+[2026-09-23 14:06:19,002] master/INFO/locust.runners: All users spawned: {"ImageUser": 5} (5 total users)
+[2026-09-23 14:09:19,677] master/INFO/locust.runners: Shape test updating to 10 users at 100.00 spawn rate
+[2026-09-23 14:09:19,677] master/INFO/locust.runners: Ramping to 10 users at a rate of 100.00 per second
+[2026-09-23 14:09:19,684] master/INFO/locust.runners: All users spawned: {"ImageUser": 10} (10 total users)
+[2026-09-23 14:11:19,322] master/INFO/locust.runners: Shape test updating to 5 users at 100.00 spawn rate
+[2026-09-23 14:11:19,323] master/INFO/locust.runners: Ramping to 5 users at a rate of 100.00 per second
+[2026-09-23 14:11:19,329] master/INFO/locust.runners: All users spawned: {"ImageUser": 5} (5 total users)
+[2026-09-23 14:14:19,156] master/INFO/locust.runners: Shape test updating to 5 users at 1.00 spawn rate
+[2026-09-23 14:14:19,157] master/INFO/locust.runners: Ramping to 5 users at a rate of 1.00 per second
+[2026-09-23 14:14:19,159] master/INFO/locust.runners: All users spawned: {"ImageUser": 5} (5 total users)
+[2026-09-23 14:14:28,189] master/INFO/locust.runners: Shape test updating to 6 users at 1.00 spawn rate
+[2026-09-23 14:14:28,190] master/INFO/locust.runners: Ramping to 6 users at a rate of 1.00 per second
+[2026-09-23 14:14:28,195] master/INFO/locust.runners: All users spawned: {"ImageUser": 6} (6 total users)
+[2026-09-23 14:14:46,298] master/INFO/locust.runners: Shape test updating to 7 users at 1.00 spawn rate
+[2026-09-23 14:14:46,298] master/INFO/locust.runners: Ramping to 7 users at a rate of 1.00 per second
+[2026-09-23 14:14:46,302] master/INFO/locust.runners: All users spawned: {"ImageUser": 7} (7 total users)
+[2026-09-23 14:15:04,365] master/INFO/locust.runners: Shape test updating to 8 users at 1.00 spawn rate
+[2026-09-23 14:15:04,366] master/INFO/locust.runners: Ramping to 8 users at a rate of 1.00 per second
+[2026-09-23 14:15:04,368] master/INFO/locust.runners: All users spawned: {"ImageUser": 8} (8 total users)
+[2026-09-23 14:15:22,450] master/INFO/locust.runners: Shape test updating to 9 users at 1.00 spawn rate
+[2026-09-23 14:15:22,450] master/INFO/locust.runners: Ramping to 9 users at a rate of 1.00 per second
+[2026-09-23 14:15:22,452] master/INFO/locust.runners: All users spawned: {"ImageUser": 9} (9 total users)
+[2026-09-23 14:15:40,533] master/INFO/locust.runners: Shape test updating to 10 users at 1.00 spawn rate
+[2026-09-23 14:15:40,534] master/INFO/locust.runners: Ramping to 10 users at a rate of 1.00 per second
+[2026-09-23 14:15:40,536] master/INFO/locust.runners: All users spawned: {"ImageUser": 10} (10 total users)
+[2026-09-23 14:17:49,191] master/INFO/locust.runners: Shape test updating to 5 users at 100.00 spawn rate
+[2026-09-23 14:17:49,192] master/INFO/locust.runners: Ramping to 5 users at a rate of 100.00 per second
+[2026-09-23 14:17:49,205] master/INFO/locust.runners: All users spawned: {"ImageUser": 5} (5 total users)
+[2026-09-23 14:20:49,970] master/INFO/locust.runners: Shape test updating to 5 users at 1.00 spawn rate
+[2026-09-23 14:20:49,971] master/INFO/locust.runners: Ramping to 5 users at a rate of 1.00 per second
+[2026-09-23 14:20:49,972] master/INFO/locust.runners: All users spawned: {"ImageUser": 5} (5 total users)
+[2026-09-23 14:21:19,101] master/INFO/locust.runners: Shape test updating to 6 users at 1.00 spawn rate
+[2026-09-23 14:21:19,102] master/INFO/locust.runners: Ramping to 6 users at a rate of 1.00 per second
+[2026-09-23 14:21:19,105] master/INFO/locust.runners: All users spawned: {"ImageUser": 6} (6 total users)
+[2026-09-23 14:22:19,375] master/INFO/locust.runners: Shape test updating to 7 users at 1.00 spawn rate
+[2026-09-23 14:22:19,376] master/INFO/locust.runners: Ramping to 7 users at a rate of 1.00 per second
+[2026-09-23 14:22:19,378] master/INFO/locust.runners: All users spawned: {"ImageUser": 7} (7 total users)
+[2026-09-23 14:23:19,686] master/INFO/locust.runners: Shape test updating to 8 users at 1.00 spawn rate
+[2026-09-23 14:23:19,687] master/INFO/locust.runners: Ramping to 8 users at a rate of 1.00 per second
+[2026-09-23 14:23:19,689] master/INFO/locust.runners: All users spawned: {"ImageUser": 8} (8 total users)
+[2026-09-23 14:24:19,955] master/INFO/locust.runners: Shape test updating to 9 users at 1.00 spawn rate
+[2026-09-23 14:24:19,956] master/INFO/locust.runners: Ramping to 9 users at a rate of 1.00 per second
+[2026-09-23 14:24:19,958] master/INFO/locust.runners: All users spawned: {"ImageUser": 9} (9 total users)
+[2026-09-23 14:25:19,297] master/INFO/locust.runners: Shape test updating to 10 users at 1.00 spawn rate
+[2026-09-23 14:25:19,298] master/INFO/locust.runners: Ramping to 10 users at a rate of 1.00 per second
+[2026-09-23 14:25:19,301] master/INFO/locust.runners: All users spawned: {"ImageUser": 10} (10 total users)
+[2026-09-23 14:27:49,100] master/INFO/locust.runners: Shape test updating to 5 users at 100.00 spawn rate
+[2026-09-23 14:27:49,101] master/INFO/locust.runners: Ramping to 5 users at a rate of 100.00 per second
+[2026-09-23 14:27:49,107] master/INFO/locust.runners: All users spawned: {"ImageUser": 5} (5 total users)
+[2026-09-23 14:30:49,995] master/INFO/locust.runners: Shape test updating to 10 users at 100.00 spawn rate
+[2026-09-23 14:30:49,996] master/INFO/locust.runners: Ramping to 10 users at a rate of 100.00 per second
+[2026-09-23 14:30:50,005] master/INFO/locust.runners: All users spawned: {"ImageUser": 10} (10 total users)
+[2026-09-23 14:32:49,603] master/INFO/locust.runners: Shape test updating to 5 users at 100.00 spawn rate
+[2026-09-23 14:32:49,605] master/INFO/locust.runners: Ramping to 5 users at a rate of 100.00 per second
+[2026-09-23 14:32:49,608] master/INFO/locust.runners: All users spawned: {"ImageUser": 5} (5 total users)
+[2026-09-23 14:35:49,590] master/INFO/locust.runners: Shape test updating to 5 users at 1.00 spawn rate
+[2026-09-23 14:35:49,591] master/INFO/locust.runners: Ramping to 5 users at a rate of 1.00 per second
+[2026-09-23 14:35:49,592] master/INFO/locust.runners: All users spawned: {"ImageUser": 5} (5 total users)
+[2026-09-23 14:35:58,655] master/INFO/locust.runners: Shape test updating to 6 users at 1.00 spawn rate
+[2026-09-23 14:35:58,656] master/INFO/locust.runners: Ramping to 6 users at a rate of 1.00 per second
+[2026-09-23 14:35:58,658] master/INFO/locust.runners: All users spawned: {"ImageUser": 6} (6 total users)
+[2026-09-23 14:36:16,782] master/INFO/locust.runners: Shape test updating to 7 users at 1.00 spawn rate
+[2026-09-23 14:36:16,783] master/INFO/locust.runners: Ramping to 7 users at a rate of 1.00 per second
+[2026-09-23 14:36:16,787] master/INFO/locust.runners: All users spawned: {"ImageUser": 7} (7 total users)
+[2026-09-23 14:36:34,884] master/INFO/locust.runners: Shape test updating to 8 users at 1.00 spawn rate
+[2026-09-23 14:36:34,885] master/INFO/locust.runners: Ramping to 8 users at a rate of 1.00 per second
+[2026-09-23 14:36:34,887] master/INFO/locust.runners: All users spawned: {"ImageUser": 8} (8 total users)
+[2026-09-23 14:36:52,970] master/INFO/locust.runners: Shape test updating to 9 users at 1.00 spawn rate
+[2026-09-23 14:36:52,971] master/INFO/locust.runners: Ramping to 9 users at a rate of 1.00 per second
+[2026-09-23 14:36:52,973] master/INFO/locust.runners: All users spawned: {"ImageUser": 9} (9 total users)
+[2026-09-23 14:37:10,048] master/INFO/locust.runners: Shape test updating to 10 users at 1.00 spawn rate
+[2026-09-23 14:37:10,050] master/INFO/locust.runners: Ramping to 10 users at a rate of 1.00 per second
+[2026-09-23 14:37:10,052] master/INFO/locust.runners: All users spawned: {"ImageUser": 10} (10 total users)
+[2026-09-23 14:39:19,721] master/INFO/locust.runners: Shape test updating to 5 users at 100.00 spawn rate
+[2026-09-23 14:39:19,722] master/INFO/locust.runners: Ramping to 5 users at a rate of 100.00 per second
+[2026-09-23 14:39:19,727] master/INFO/locust.runners: All users spawned: {"ImageUser": 5} (5 total users)
+[2026-09-23 14:42:19,753] master/INFO/locust.runners: Shape test updating to 5 users at 1.00 spawn rate
+[2026-09-23 14:42:19,754] master/INFO/locust.runners: Ramping to 5 users at a rate of 1.00 per second
+[2026-09-23 14:42:19,755] master/INFO/locust.runners: All users spawned: {"ImageUser": 5} (5 total users)
+[2026-09-23 14:42:49,918] master/INFO/locust.runners: Shape test updating to 6 users at 1.00 spawn rate
+[2026-09-23 14:42:49,919] master/INFO/locust.runners: Ramping to 6 users at a rate of 1.00 per second
+[2026-09-23 14:42:49,921] master/INFO/locust.runners: All users spawned: {"ImageUser": 6} (6 total users)
+[2026-09-23 14:43:49,287] master/INFO/locust.runners: Shape test updating to 7 users at 1.00 spawn rate
+[2026-09-23 14:43:49,288] master/INFO/locust.runners: Ramping to 7 users at a rate of 1.00 per second
+[2026-09-23 14:43:49,289] master/INFO/locust.runners: All users spawned: {"ImageUser": 7} (7 total users)
+[2026-09-23 14:44:49,602] master/INFO/locust.runners: Shape test updating to 8 users at 1.00 spawn rate
+[2026-09-23 14:44:49,603] master/INFO/locust.runners: Ramping to 8 users at a rate of 1.00 per second
+[2026-09-23 14:44:49,606] master/INFO/locust.runners: All users spawned: {"ImageUser": 8} (8 total users)
+[2026-09-23 14:45:49,935] master/INFO/locust.runners: Shape test updating to 9 users at 1.00 spawn rate
+[2026-09-23 14:45:49,937] master/INFO/locust.runners: Ramping to 9 users at a rate of 1.00 per second
+[2026-09-23 14:45:49,940] master/INFO/locust.runners: All users spawned: {"ImageUser": 9} (9 total users)
+[2026-09-23 14:46:49,287] master/INFO/locust.runners: Shape test updating to 10 users at 1.00 spawn rate
+[2026-09-23 14:46:49,288] master/INFO/locust.runners: Ramping to 10 users at a rate of 1.00 per second
+[2026-09-23 14:46:49,289] master/INFO/locust.runners: All users spawned: {"ImageUser": 10} (10 total users)
+[2026-09-23 14:49:19,435] master/INFO/locust.runners: Shape test updating to 5 users at 100.00 spawn rate
+[2026-09-23 14:49:19,436] master/INFO/locust.runners: Ramping to 5 users at a rate of 100.00 per second
+[2026-09-23 14:49:19,442] master/INFO/locust.runners: All users spawned: {"ImageUser": 5} (5 total users)
+[2026-09-23 14:52:19,428] master/INFO/locust.runners: Shape test stopping
+[2026-09-23 14:52:19,551] master/INFO/locust.main: --run-time limit reached, shutting down
+[2026-09-23 14:52:19,552] master/INFO/locust.main: Starting Locust 2.25.0
+[2026-09-23 14:52:19,552] master/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+POST     process                                                                         5955     0(0.00%) |   3235    1163    8143   2700 |    2.16        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      5955     0(0.00%) |   3235    1163    8143   2700 |    2.16        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+POST     process                                                                              2700   3900   4400   4500   4700   4900   5100   5300   7900   8100   8100   5955
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                           2700   3900   4400   4500   4700   4900   5100   5300   7900   8100   8100   5955
+
+==============================================================
+  SCENARIO      : cycles
+  DURATION      : 2760s (46.0 min)
+  BREACH_USERS  : 10
+  PEAK USERS    : 10
+  IMAGE         : test_image.jpg (503.7 KB)
+  ENTRY PATH    : /resize  field=image
+  X-Webhooks    : http://m2-svc:5002/bw,http://m3-svc:80/,http://m4-svc:5004/notify
+  DB / LOGS     : http://db-svc:5005/track_time | http://db-svc:5005/log
+  PER-REQ LOG   : /home/saurabh/iContinuum-exp/runs/cycles_20260923_140607/requests.csv
+  SEGMENTS      : 180s 5->5u, 120s 10->10u, 180s 5->5u, 90s 5->10u, 120s 10->10u, 180s 5->5u, 300s 5->10u, 120s 10->10u, 180s 5->5u, 120s 10->10u, 180s 5->5u, 90s 5->10u, 120s 10->10u, 180s 5->5u, 300s 5->10u, 120s 10->10u, 180s 5->5u
+==============================================================
+
+  Wrote 5955 request records to /home/saurabh/iContinuum-exp/runs/cycles_20260923_140607/requests.csv

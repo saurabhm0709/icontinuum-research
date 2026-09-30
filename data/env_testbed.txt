@@ -1,0 +1,36 @@
+Monday 28 September 2026 04:25:54 PM IST
+
+Client Version: v1.28.8+k3s1
+Kustomize Version: v5.0.4-0.20230601165947-6ce0bf390ce3
+Server Version: v1.28.8+k3s1
+
+NAME      STATUS   ROLES                  AGE   VERSION        INTERNAL-IP      EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION       CONTAINER-RUNTIME
+master    Ready    control-plane,master   10d   v1.28.8+k3s1   192.168.56.107   <none>        Ubuntu 20.04.6 LTS   5.15.0-139-generic   containerd://1.7.11-k3s2
+worker1   Ready    <none>                 10d   v1.28.8+k3s1   10.0.0.101       <none>        Ubuntu 20.04.6 LTS   5.15.0-139-generic   containerd://1.7.11-k3s2
+
+== master
+Capacity:
+  cpu:                4
+  ephemeral-storage:  40454400Ki
+  hugepages-2Mi:      0
+  memory:             5031496Ki
+  pods:               110
+Allocatable:
+  cpu:                4
+== worker1
+Capacity:
+  cpu:                4
+  ephemeral-storage:  40454400Ki
+  hugepages-2Mi:      0
+  memory:             2462036Ki
+  pods:               110
+Allocatable:
+  cpu:                4
+
+Python 3.8.10
+Name: statsmodels
+Version: 0.14.1
+Name: pandas
+Version: 2.0.3
+Name: numpy
+Version: 1.24.4

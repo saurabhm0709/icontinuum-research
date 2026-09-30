@@ -1,0 +1,2 @@
+run,controller,onset_s,duration_s,raw_violated_s,violated_s,episodes,satisfaction_pct,fire_t_s,fire_after_ramp_start_s,replica_seconds
+cycles_20260928_094925,reactive,,866.3,46.0,26.7,1,96.42,290.0,50.0,4305

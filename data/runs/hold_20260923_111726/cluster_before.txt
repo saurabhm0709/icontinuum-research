@@ -1,0 +1,22 @@
+NAME           STATUS   ROLES                  AGE     VERSION        INTERNAL-IP      EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION       CONTAINER-RUNTIME
+node/worker1   Ready    <none>                 4d22h   v1.28.8+k3s1   10.0.0.101       <none>        Ubuntu 20.04.6 LTS   5.15.0-139-generic   containerd://1.7.11-k3s2
+node/master    Ready    control-plane,master   4d23h   v1.28.8+k3s1   192.168.56.107   <none>        Ubuntu 20.04.6 LTS   5.15.0-139-generic   containerd://1.7.11-k3s2
+
+NAME                      READY   STATUS    RESTARTS   AGE   IP               NODE      NOMINATED NODE   READINESS GATES
+pod/m4-b5648f874-qtj5p    1/1     Running   0          14m   10.42.0.96       master    <none>           <none>
+pod/db-567b4675f5-n9ljd   1/1     Running   0          14m   10.42.0.97       master    <none>           <none>
+pod/m3-6c8ff9b964-r8csz   1/1     Running   0          14m   10.42.1.37       worker1   <none>           <none>
+pod/m2-66fc4985dd-hdfzs   1/1     Running   0          14m   10.42.0.98       master    <none>           <none>
+pod/m1-5f6d7788bd-t847c   1/1     Running   0          14m   10.42.1.34       worker1   <none>           <none>
+pod/host-sflow-xwhnl      1/1     Running   0          14m   10.0.0.101       worker1   <none>           <none>
+pod/host-sflow-z5l9z      1/1     Running   0          13m   192.168.56.107   master    <none>           <none>
+pod/m1-5f6d7788bd-w7mld   1/1     Running   0          16s   10.42.1.39       worker1   <none>           <none>
+pod/m3-6c8ff9b964-rzjm2   1/1     Running   0          15s   10.42.0.102      master    <none>           <none>
+pod/m2-66fc4985dd-6b9rv   1/1     Running   0          16s   10.42.0.101      master    <none>           <none>
+
+NAME                 READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES              SELECTOR
+deployment.apps/m4   1/1     1            1           2d    m4           negin67/m4:v9       app=m4
+deployment.apps/db   1/1     1            1           2d    db           negin67/db:v9       app=db
+deployment.apps/m1   2/2     2            2           2d    m1           negin67/m1:v9       app=m1
+deployment.apps/m3   2/2     2            2           2d    m3           negin67/m3-ssd:v8   app=m3
+deployment.apps/m2   2/2     2            2           2d    m2           negin67/m2:v8       app=m2

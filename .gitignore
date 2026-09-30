@@ -18,3 +18,15 @@ bazelisk-linux-amd64
 exp/__pycache__/
 exp/image_report.txt
 exp/smoke_metrics.csv
+# secrets — never commit
+k3s.yaml
+.kube/
+*.pem
+*.key
+id_rsa*
+.env
+# python clutter
+__pycache__/
+*.pyc
+venvs/
+.venv/

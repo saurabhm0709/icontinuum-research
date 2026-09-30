@@ -1,0 +1,13 @@
+{
+  "scenario": "hold",
+  "breach_users": 15,
+  "entry_url": "http://10.0.0.101:30001/resize",
+  "image_path": "/home/saurabh/iContinuum-exp/test_image.jpg",
+  "image_bytes": 515821,
+  "started_at": "2026-09-23T12:09:34+05:30",
+  "started_epoch": 1790145574,
+  "host": "master",
+  "git_commit": "ff82555",
+  "git_dirty_file_count": 0,
+  "notes": ""
+}

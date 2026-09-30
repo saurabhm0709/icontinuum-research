@@ -1,0 +1,19 @@
+NAME           STATUS   ROLES                  AGE    VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION       CONTAINER-RUNTIME
+node/master    Ready    control-plane,master   3d3h   v1.28.8+k3s1   10.0.0.100    <none>        Ubuntu 20.04.6 LTS   5.15.0-139-generic   containerd://1.7.11-k3s2
+node/worker1   Ready    <none>                 3d2h   v1.28.8+k3s1   10.0.0.101    <none>        Ubuntu 20.04.6 LTS   5.15.0-139-generic   containerd://1.7.11-k3s2
+
+NAME                      READY   STATUS    RESTARTS   AGE     IP           NODE      NOMINATED NODE   READINESS GATES
+pod/host-sflow-xcbgv      1/1     Running   0          5h36m   10.0.0.101   worker1   <none>           <none>
+pod/host-sflow-ht5xn      1/1     Running   0          5h35m   10.0.0.100   master    <none>           <none>
+pod/m4-5cf5dbfb58-jmrpg   1/1     Running   0          4h2m    10.42.0.29   master    <none>           <none>
+pod/db-567b4675f5-hjrt9   1/1     Running   0          4h2m    10.42.0.31   master    <none>           <none>
+pod/m2-f65f8bd76-qbjzf    1/1     Running   0          4h2m    10.42.0.30   master    <none>           <none>
+pod/m1-77dfc8776c-p5vc4   1/1     Running   0          58m     10.42.1.13   worker1   <none>           <none>
+pod/m3-7dd997b776-6hxjg   1/1     Running   0          58m     10.42.0.37   master    <none>           <none>
+
+NAME                 READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES              SELECTOR
+deployment.apps/m4   1/1     1            1           4h34m   m4           negin67/m4:v9       app=m4
+deployment.apps/db   1/1     1            1           4h34m   db           negin67/db:v9       app=db
+deployment.apps/m2   1/1     1            1           4h34m   m2           negin67/m2:v8       app=m2
+deployment.apps/m1   1/1     1            1           4h34m   m1           negin67/m1:v9       app=m1
+deployment.apps/m3   1/1     1            1           4h34m   m3           negin67/m3-ssd:v8   app=m3

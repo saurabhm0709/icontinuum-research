@@ -1,0 +1,58 @@
+[2026-09-26 15:59:59,099] master/WARNING/locust.main: Python 3.8 support is deprecated and will be removed soon
+[2026-09-26 15:59:59,101] master/INFO/locust.runners: Shape test starting.
+[2026-09-26 15:59:59,102] master/INFO/locust.runners: Shape worker starting
+[2026-09-26 15:59:59,102] master/INFO/locust.runners: Shape test updating to 5 users at 100.00 spawn rate
+[2026-09-26 15:59:59,103] master/INFO/locust.runners: Ramping to 5 users at a rate of 100.00 per second
+[2026-09-26 15:59:59,105] master/INFO/locust.runners: All users spawned: {"ImageUser": 5} (5 total users)
+[2026-09-26 16:03:59,962] master/INFO/locust.runners: Shape test updating to 5 users at 1.00 spawn rate
+[2026-09-26 16:03:59,963] master/INFO/locust.runners: Ramping to 5 users at a rate of 1.00 per second
+[2026-09-26 16:03:59,963] master/INFO/locust.runners: All users spawned: {"ImageUser": 5} (5 total users)
+[2026-09-26 16:04:30,083] master/INFO/locust.runners: Shape test updating to 6 users at 1.00 spawn rate
+[2026-09-26 16:04:30,084] master/INFO/locust.runners: Ramping to 6 users at a rate of 1.00 per second
+[2026-09-26 16:04:30,086] master/INFO/locust.runners: All users spawned: {"ImageUser": 6} (6 total users)
+[2026-09-26 16:05:29,292] master/INFO/locust.runners: Shape test updating to 7 users at 1.00 spawn rate
+[2026-09-26 16:05:29,294] master/INFO/locust.runners: Ramping to 7 users at a rate of 1.00 per second
+[2026-09-26 16:05:29,296] master/INFO/locust.runners: All users spawned: {"ImageUser": 7} (7 total users)
+[2026-09-26 16:06:29,523] master/INFO/locust.runners: Shape test updating to 8 users at 1.00 spawn rate
+[2026-09-26 16:06:29,524] master/INFO/locust.runners: Ramping to 8 users at a rate of 1.00 per second
+[2026-09-26 16:06:29,527] master/INFO/locust.runners: All users spawned: {"ImageUser": 8} (8 total users)
+[2026-09-26 16:07:29,730] master/INFO/locust.runners: Shape test updating to 9 users at 1.00 spawn rate
+[2026-09-26 16:07:29,731] master/INFO/locust.runners: Ramping to 9 users at a rate of 1.00 per second
+[2026-09-26 16:07:29,737] master/INFO/locust.runners: All users spawned: {"ImageUser": 9} (9 total users)
+[2026-09-26 16:08:29,944] master/INFO/locust.runners: Shape test updating to 10 users at 1.00 spawn rate
+[2026-09-26 16:08:29,945] master/INFO/locust.runners: Ramping to 10 users at a rate of 1.00 per second
+[2026-09-26 16:08:29,946] master/INFO/locust.runners: All users spawned: {"ImageUser": 10} (10 total users)
+[2026-09-26 16:13:59,262] master/INFO/locust.runners: Shape test updating to 5 users at 100.00 spawn rate
+[2026-09-26 16:13:59,264] master/INFO/locust.runners: Ramping to 5 users at a rate of 100.00 per second
+[2026-09-26 16:13:59,273] master/INFO/locust.runners: All users spawned: {"ImageUser": 5} (5 total users)
+[2026-09-26 16:17:59,388] master/INFO/locust.runners: Shape test stopping
+[2026-09-26 16:17:59,479] master/INFO/locust.main: --run-time limit reached, shutting down
+[2026-09-26 16:17:59,480] master/INFO/locust.main: Starting Locust 2.25.0
+[2026-09-26 16:17:59,481] master/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+POST     process                                                                         3335     0(0.00%) |   2289     862    7425   2200 |    3.09        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      3335     0(0.00%) |   2289     862    7425   2200 |    3.09        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+POST     process                                                                              2200   2500   2700   2900   3300   3800   4100   4400   6700   7400   7400   3335
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                           2200   2500   2700   2900   3300   3800   4100   4400   6700   7400   7400   3335
+
+==============================================================
+  SCENARIO      : cycles
+  DURATION      : 1080s (18.0 min)
+  BREACH_USERS  : 10
+  PEAK USERS    : 10
+  IMAGE         : test_image.jpg (503.7 KB)
+  ENTRY PATH    : /resize  field=image
+  X-Webhooks    : http://m2-svc:5002/bw,http://m3-svc:80/,http://m4-svc:5004/notify
+  DB / LOGS     : http://db-svc:5005/track_time | http://db-svc:5005/log
+  PER-REQ LOG   : /home/saurabh/iContinuum-exp/runs/cycles_20260926_155947/requests.csv
+  SEGMENTS      : 240s 5->5u, 300s 5->10u, 300s 10->10u, 240s 5->5u
+==============================================================
+
+  Wrote 3335 request records to /home/saurabh/iContinuum-exp/runs/cycles_20260926_155947/requests.csv

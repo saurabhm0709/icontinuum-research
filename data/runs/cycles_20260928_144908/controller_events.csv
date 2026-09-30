@@ -1,0 +1,5 @@
+ts,event,detail
+1790587151.953,start,mode=proactive model=arima36d H=150.0s thr=3.0
+1790587412.235,fire,ema=3.171 forecast_max=6.259254017224799
+1790587412.672,scale_ok,deployment.apps/m1 scaled | deployment.apps/m2 scaled | deployment.apps/m3 scaled
+1790587941.955,stop,fired=True requests_seen=2310

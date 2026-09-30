@@ -1,0 +1,19 @@
+WARNING: could not measure clock skew against Prometheus.
+Warmup poll to discover columns (interval 5s)...
+
+  *** Some sources failed on warmup: ***
+      node_cpu__ERROR: <urlopen error [Errno 113] No route to host>
+      node_mem_util__ERROR: <urlopen error [Errno 113] No route to host>
+      link_in__ERROR: <urlopen error [Errno 113] No route to host>
+      link_out__ERROR: <urlopen error [Errno 113] No route to host>
+      pod_top__ERROR: time="2026-09-21T14:46:17+05:30" level=warning msg="Unable t
+      node_top__ERROR: time="2026-09-21T14:46:17+05:30" level=warning msg="Unable t
+      replicas__ERROR: time="2026-09-21T14:46:18+05:30" level=warning msg="Unable t
+  *** Fix these before a real run -- blank columns now mean
+  *** missing data you cannot recover later. ***
+
+Locked 0 metric columns:
+
+Collecting to /home/saurabh/iContinuum-exp/runs/smoke_20260921_144559/metrics.csv. Ctrl-C to stop.
+
+Stopped. Wrote 0 samples to /home/saurabh/iContinuum-exp/runs/smoke_20260921_144559/metrics.csv.

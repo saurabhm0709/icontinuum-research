@@ -1,0 +1,13 @@
+{
+  "scenario": "fast_ramp",
+  "breach_users": 10,
+  "entry_url": "http://10.0.0.101:30001/resize",
+  "image_path": "/home/saurabh/iContinuum-exp/test_image.jpg",
+  "image_bytes": 515821,
+  "started_at": "2026-09-23T12:58:10+05:30",
+  "started_epoch": 1790148490,
+  "host": "master",
+  "git_commit": "ff82555",
+  "git_dirty_file_count": 0,
+  "notes": ""
+}

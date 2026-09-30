@@ -1,0 +1,4 @@
+1790053895 scaled m1 m2 m3 to 2
+1790068621 worker1-4vcpu-retest, replicas already at 2
+1790142439 link raised to 1Gbit for decisive test
+1790147300 recovery-test: m1 m2 m3 -> 2 at 11 users

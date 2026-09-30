@@ -1,0 +1,64 @@
+Clock skew (prom - local): -0.003s
+Warmup poll to discover columns (interval 5s)...
+Locked 52 metric columns:
+  link_in__br1
+  link_in__enp0s3
+  link_in__enp0s8
+  link_in__int2
+  link_in__s1
+  link_in__s1-eth1
+  link_in__s1-eth2
+  link_in__s2
+  link_in__s2-eth1
+  link_in__s2-eth2
+  link_in__tap0
+  link_in__tap1
+  link_out__br1
+  link_out__enp0s3
+  link_out__enp0s8
+  link_out__int2
+  link_out__s1
+  link_out__s1-eth1
+  link_out__s1-eth2
+  link_out__s2
+  link_out__s2-eth1
+  link_out__s2-eth2
+  link_out__tap0
+  link_out__tap1
+  node_cpu_m__master
+  node_cpu_m__worker1
+  node_cpu_pct__master
+  node_cpu_pct__worker1
+  node_mem_mib__master
+  node_mem_mib__worker1
+  node_mem_pct__master
+  node_mem_pct__worker1
+  pod_cpu_m__db
+  pod_cpu_m__m1
+  pod_cpu_m__m2
+  pod_cpu_m__m3
+  pod_cpu_m__m4
+  pod_mem_mib__db
+  pod_mem_mib__m1
+  pod_mem_mib__m2
+  pod_mem_mib__m3
+  pod_mem_mib__m4
+  replicas_desired__db
+  replicas_desired__m1
+  replicas_desired__m2
+  replicas_desired__m3
+  replicas_desired__m4
+  replicas_ready__db
+  replicas_ready__m1
+  replicas_ready__m2
+  replicas_ready__m3
+  replicas_ready__m4
+
+Collecting to /home/saurabh/iContinuum-exp/runs/cycles_20260926_165305/metrics.csv. Ctrl-C to stop.
+  note: column appeared after warmup, dropping: link_out__cni0
+  note: column appeared after warmup, dropping: link_in__cni0
+  ... 60 samples (5.0 min)
+  ... 120 samples (10.0 min)
+  ... 180 samples (15.0 min)
+
+Stopped. Wrote 219 samples to /home/saurabh/iContinuum-exp/runs/cycles_20260926_165305/metrics.csv.

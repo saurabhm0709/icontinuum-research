@@ -1,0 +1,22 @@
+{
+  "scenario": "cycles",
+  "breach_users": 10,
+  "entry_url": "http://10.0.0.101:30001/resize",
+  "image_path": "/home/saurabh/iContinuum-exp/test_image.jpg",
+  "image_bytes": 515821,
+  "started_at": "2026-09-28T11:33:42+05:30",
+  "started_epoch": 1790575422,
+  "host": "master",
+  "git_commit": "3c3431b",
+  "git_dirty_file_count": 2,
+  "low_frac": "0.5",
+  "high_frac": "1.0",
+  "controller": "proactive",
+  "ctrl_model": "arima36d",
+  "ctrl_horizon_s": "150",
+  "cycle_ramps": "90",
+  "cycle_quiet_s": "240",
+  "cycle_hold_s": "300",
+  "hold_s": "",
+  "notes": ""
+}
