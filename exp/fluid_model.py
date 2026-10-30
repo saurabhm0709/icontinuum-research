@@ -114,8 +114,7 @@ def figure(df, durations, avail, readiness, out):
             a1.scatter(s.miss_pred, s.miss_obs, s=13, marker=mk, linewidths=0.8, zorder=3,
                        facecolors="none" if c == "reactive" else COL[d], edgecolors=COL[d])
     a1.set_xlim(-2, lim); a1.set_ylim(-2, lim)
-    a1.set_xlabel("Predicted onset miss (s)"); a1.set_ylabel("Observed onset miss (s)")
-    a1.set_title("(a)", fontsize=7.5, loc="left", pad=2)
+    a1.set_xlabel("(a) Predicted onset miss (s)"); a1.set_ylabel("Observed onset miss (s)")
     a1.set_aspect("equal", adjustable="box")
 
     a2.plot(durations, avail, color=INK, lw=1.4, zorder=3, label="available (model)")
@@ -135,9 +134,8 @@ def figure(df, durations, avail, readiness, out):
             W = tb_obs[d] - r.t_f
             a2.scatter([d + (k - 1) * 7], [W], s=14, marker="^", linewidths=0.8, zorder=5,
                        facecolors=COL[d] if r.miss_obs < 0.5 else "white", edgecolors=COL[d])
-    a2.set_xlabel("Onset duration $d$ (s)"); a2.set_ylabel("Warning (s)")
+    a2.set_xlabel("(b) Onset duration $d$ (s)"); a2.set_ylabel("Warning (s)")
     a2.set_xlim(-12, durations[-1]); a2.set_ylim(-8, max(avail) * 1.05)
-    a2.set_title("(b)", fontsize=7.5, loc="left", pad=2)
     for ax in (a1, a2):
         ax.grid(color=GRID, lw=0.5); ax.set_axisbelow(True)
         for sp in ("top", "right"):
