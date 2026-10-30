@@ -79,8 +79,8 @@ def main():
     ax2.annotate("deployed", xy=(dh, dep["false_per_hour"]), xytext=(dh - 78, dep["false_per_hour"] - 0.4),
                  fontsize=6.0, color=INK,
                  arrowprops=dict(arrowstyle="-", lw=0.6, color=INK, shrinkA=0, shrinkB=3))
-    for ax in (ax1, ax2):
-        ax.set_xlabel("Forecast horizon $H$ (s)")
+    for ax, tag in ((ax1, "(a)"), (ax2, "(b)")):
+        ax.set_xlabel(f"{tag} Forecast horizon $H$ (s)")
         ax.set_xticks([15, 60, 90, 120, 150])
         ax.grid(axis="y", color=GRID, lw=0.5); ax.set_axisbelow(True)
         for s in ("top", "right"):
@@ -88,7 +88,6 @@ def main():
         ax.tick_params(length=2, width=0.5)
     ax1.set_ylabel("Median warning (s)"); ax1.set_ylim(-2, 50)
     ax2.set_ylabel("False alarms per hour"); ax2.set_ylim(-0.3, 7.2)
-    ax1.set_title("(a)", fontsize=7.5, loc="left", pad=2); ax2.set_title("(b)", fontsize=7.5, loc="left", pad=2)
     h, l = ax1.get_legend_handles_labels()
     fig.legend(h, l, loc="upper center", ncol=3, frameon=False, handlelength=2.4, columnspacing=1.0,
                bbox_to_anchor=(0.5, 1.02))
