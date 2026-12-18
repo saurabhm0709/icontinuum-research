@@ -1,0 +1,47 @@
+# Frame-skipping gateway, placed in front of m1.
+# Load generator -> gateway-svc:8080/resize -> m1-svc:5001/resize -> m2 -> m3 -> m4
+# The gateway is used in EVERY condition (also the baselines), so its small
+# extra delay is the same for all controllers.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+spec:
+  replicas: 1                 # one copy = one place to switch degrade on/off
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: gateway}
+  template:
+    metadata:
+      labels: {app: gateway}
+    spec:
+      containers:
+        - name: gateway
+          image: REPLACE_ME/frame-gateway:0.1   # set after building, see README
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: UPSTREAM, value: "http://m1-svc:5001"}
+            - {name: LOG_DIR, value: "/logs"}
+          ports:
+            - containerPort: 8080
+          resources:              # requests = limits (Guaranteed QoS, as for m1..m4)
+            requests: {cpu: "500m", memory: "256Mi"}
+            limits:   {cpu: "500m", memory: "256Mi"}
+          readinessProbe:
+            httpGet: {path: /gw/health, port: 8080}
+            periodSeconds: 2
+          volumeMounts:
+            - {name: logs, mountPath: /logs}
+      volumes:
+        - name: logs
+          hostPath: {path: /var/log/frame-gateway, type: DirectoryOrCreate}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway-svc
+spec:
+  selector: {app: gateway}
+  ports:
+    - {port: 8080, targetPort: 8080}
